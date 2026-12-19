@@ -5482,3 +5482,15 @@ msgstr "Kedvenc orgonák eszköztára"
 #: src/grandorgue/gui/frames/GOAppWindow.cpp
 msgid "&Green frame around the keyboards in use"
 msgstr "&Zöld keret a használatban lévő billentyűzetek körül"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "Open in its &own window"
+msgstr "Megnyitás &külön ablakban"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&Dock the open panel windows in the main window"
+msgstr "Nyitott lapok &dokkolása a főablakba"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "Open the current &tab in its own window"
+msgstr "Az aktuális &fül megnyitása külön ablakban"

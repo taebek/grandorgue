@@ -42,8 +42,12 @@
 static const wxString WX_ORGAN = wxT("Organ");
 
 GOGuiOrgan::GOGuiOrgan(
-  GOResizable *pMainWindow, GOConfig &config, GOMidiSystem &midi)
+  GOResizable *pMainWindow,
+  GOGUIPanelNotebook *pPanelNotebook,
+  GOConfig &config,
+  GOMidiSystem &midi)
   : p_MainWindow(pMainWindow),
+    p_PanelNotebook(pPanelNotebook),
     r_config(config),
     r_MidiSystem(midi),
     m_OrganFileReady(false),
@@ -111,8 +115,10 @@ void GOGuiOrgan::LoadOrganGui(GOConfigReader &cfg) {
 void GOGuiOrgan::SyncState() {
   if (p_MainWindow)
     mp_MainWindowData->SetWindowRect(p_MainWindow->GetPosSize());
-  for (GOGUIPanel *pPanel : m_panels)
+  for (GOGUIPanel *pPanel : m_panels) {
     pPanel->SetInitialOpenWindow(false);
+    pPanel->SetFrontTab(false);
+  }
   GODocumentBase::SyncState();
 }
 
@@ -194,9 +200,19 @@ GOOrganController *GOGuiOrgan::LoadOrgan(
     event.SetString(mp_controller->GetOrganName());
     wxTheApp->GetTopWindow()->GetEventHandler()->AddPendingEvent(event);
 
+    unsigned frontPanelId = 0;
+
     for (unsigned i = 0; i < GetPanelCount(); i++)
-      if (GetPanel(i)->InitialOpenWindow() || (i == 0 && IsMainPanelEmbedded()))
+      if (GetPanel(i)->InitialOpenWindow() || (i == 0 && IsPanelToDock(i))) {
         ShowPanel(i);
+        if (GetPanel(i)->IsFrontTab() && GetPanel(i)->GetView()->IsEmbedded())
+          frontPanelId = i;
+      }
+    // bring the tab, that was in front when the settings were saved, to front
+    if (
+      GetPanelCount() > 0 && GetPanel(frontPanelId)->GetView()
+      && GetPanel(frontPanelId)->GetView()->IsEmbedded())
+      ShowPanel(frontPanelId);
 
     const GOLogicalRect &mRect(GetMainWindowData()->GetWindowRect());
 
@@ -231,8 +247,20 @@ wxTopLevelWindow *GOGuiOrgan::GetMainTopLevelWindow() const {
   return dynamic_cast<wxTopLevelWindow *>(p_MainWindow);
 }
 
-bool GOGuiOrgan::IsMainPanelEmbedded() const {
-  return r_config.IsMainPanelEmbedded() && GetMainTopLevelWindow();
+bool GOGuiOrgan::IsDockingEnabled() const {
+  return r_config.IsMainPanelEmbedded() && p_PanelNotebook
+    && GetMainTopLevelWindow();
+}
+
+bool GOGuiOrgan::IsPanelToDock(unsigned id) {
+  const int choice = GetPanel(id)->GetDockedChoice();
+  const wxString &group = GetPanel(id)->GetGroupName();
+
+  return IsDockingEnabled()
+    && (
+      choice >= 0 ? choice > 0
+                  : id == 0
+          || (!group.IsEmpty() && group == GetPanel(0)->GetGroupName()));
 }
 
 void GOGuiOrgan::ShowPanel(unsigned id) {
@@ -242,21 +270,66 @@ void GOGuiOrgan::ShowPanel(unsigned id) {
     registerWindow(
       GOGuiOrgan::PANEL,
       panel,
-      id == 0 && IsMainPanelEmbedded()
-        ? GOGUIPanelView::createEmbedded(this, panel, GetMainTopLevelWindow())
+      IsPanelToDock(id)
+        ? GOGUIPanelView::createEmbedded(
+          this, panel, GetMainTopLevelWindow(), p_PanelNotebook)
         : GOGUIPanelView::createWithFrame(this, panel));
   }
 }
 
-void GOGuiOrgan::ReopenMainPanel() {
-  if (GetPanelCount() > 0) {
-    GOGUIPanel *panel = GetPanel(0);
+void GOGuiOrgan::ClosePanel(unsigned id) {
+  closeWindow(GOGuiOrgan::PANEL, GetPanel(id));
+}
 
-    // keep the size of a detached panel window for the next detaching
-    SyncState();
-    closeWindow(GOGuiOrgan::PANEL, panel);
-    ShowPanel(0);
+int GOGuiOrgan::FindPanel(const GOGUIPanelView *pView) {
+  int res = -1;
+
+  for (unsigned i = 0; pView && res < 0 && i < GetPanelCount(); i++)
+    if (GetPanel(i)->GetView() == pView)
+      res = i;
+  return res;
+}
+
+void GOGuiOrgan::DetachPanel(unsigned id) {
+  GetPanel(id)->SetDockedChoice(0);
+  ClosePanel(id);
+  ShowPanel(id);
+}
+
+void GOGuiOrgan::DockOpenPanels() {
+  for (unsigned i = 0; i < GetPanelCount(); i++) {
+    GOGUIPanel *pPanel = GetPanel(i);
+
+    if (pPanel->GetView())
+      pPanel->SetDockedChoice(1);
   }
+  ApplyDocking();
+}
+
+void GOGuiOrgan::ApplyDocking() {
+  // keep the sizes of the detached panel windows for the next detaching
+  SyncState();
+  for (unsigned i = 0; i < GetPanelCount(); i++) {
+    const GOGUIPanelView *pView = GetPanel(i)->GetView();
+    const bool isToDock = IsPanelToDock(i);
+
+    if (pView && pView->IsEmbedded() != isToDock) {
+      ClosePanel(i);
+      ShowPanel(i);
+    } else if (!pView && i == 0 && isToDock)
+      ShowPanel(i);
+  }
+}
+
+bool GOGuiOrgan::HasDetachedPanels() {
+  bool res = false;
+
+  for (unsigned i = 0; !res && i < GetPanelCount(); i++) {
+    const GOGUIPanelView *pView = GetPanel(i)->GetView();
+
+    res = pView && !pView->IsEmbedded();
+  }
+  return res;
 }
 
 void GOGuiOrgan::ShowOrganSettingsDialog() {

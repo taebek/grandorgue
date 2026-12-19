@@ -5,7 +5,7 @@
 include(${CMAKE_SOURCE_DIR}/cmake/CopyWxTranslations.cmake)
 include(${CMAKE_SOURCE_DIR}/cmake/CopyDependencies.cmake)
 
-find_package(wxWidgets REQUIRED html net adv core base)
+find_package(wxWidgets REQUIRED aui html net adv core base)
 include(${wxWidgets_USE_FILE})
 if (APPLE)
   # /usr/local/share/cmake/yaml-cpp/yaml-cpp-config.cmake sets
@@ -125,6 +125,7 @@ gui/panels/GOGUIHW1DisplayMetrics.cpp
 gui/panels/GOGUIImage.cpp
 gui/panels/GOGUILayoutEngine.cpp
 gui/panels/GOGUIMidiControl.cpp
+gui/panels/GOGUIPanelNotebook.cpp
 gui/panels/GOGUIPanelView.cpp
 gui/panels/GOGUISetterDisplayMetrics.cpp
 gui/panels/GOGUILabel.cpp

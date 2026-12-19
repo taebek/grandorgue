@@ -26,6 +26,7 @@
 class GOAudioGauge;
 class GOButtonControl;
 class GOConfig;
+class GOGUIPanelNotebook;
 class GOGUIPanelView;
 class GOGuiApp;
 class GOGuiOrgan;
@@ -35,6 +36,7 @@ class GOOrgan;
 class GOOrganController;
 class GOProgressDialog;
 class GOSoundSystem;
+class wxAuiNotebookEvent;
 class wxBoxSizer;
 class wxChoice;
 class wxMsgBoxEvent;
@@ -72,8 +74,10 @@ private:
   GOOrganController *p_OrganController;
   wxToolBar *m_ToolBar;
   // the main window content below the main toolbar: the optional extra
-  // toolbar and the optional embedded organ panel
+  // toolbar and the optional embedded organ panels
   wxBoxSizer *p_MainSizer;
+  // the tabs of the embedded organ panels. Hidden if there are no ones
+  GOGUIPanelNotebook *p_PanelNotebook;
   // the number of the tools of the main toolbar without the optional ones
   unsigned m_NBaseTools;
   // optional second toolbar row with the favorite organ buttons
@@ -126,11 +130,11 @@ private:
   void ApplyRect(wxRect rect);
   /** Stores the window size with the embedded organ panel in the settings */
   void SaveEmbeddedWindowState();
-  /** @return the organ panel view embedded in the main window, or nullptr */
+  /** @return the front one of the organ panel views embedded in the main
+   * window, or nullptr */
   GOGUIPanelView *FindEmbeddedView() const;
   /**
-   * Places the embedded organ panel (if any) into the window layout and
-   * adjusts the size limits of the main window.
+   * Shows the tabs of the embedded organ panels (if any) and adjusts the size limits of the main window.
    * @param isToFit resize the window to the natural size of its content
    */
   void UpdateLayout(bool isToFit = false);
@@ -261,6 +265,18 @@ private:
   void OnChangeSetter(wxCommandEvent &event);
   void OnChangeVolume(wxCommandEvent &event);
   void OnPanel(wxCommandEvent &event);
+  /** Moves the panels between their own windows and the tabs */
+  void OnPanelDocking(wxCommandEvent &event);
+  /** Closes the organ panel of a tab */
+  void OnPanelTabClose(wxAuiNotebookEvent &event);
+  /** Shows the context menu of a tab */
+  void OnPanelTabMenu(wxAuiNotebookEvent &event);
+  /**
+   * Closes a docked panel or moves it to its own window
+   * @param panelId the panel index
+   * @param isToReopen whether to open the panel in its own window
+   */
+  void UndockPanel(int panelId, bool isToReopen);
 
   void OnSize(wxSizeEvent &event);
 

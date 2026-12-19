@@ -34,6 +34,8 @@ class GOMidiSystem;
 class GOOrgan;
 class GOProgressMonitor;
 class GOResizable;
+class GOGUIPanelNotebook;
+class GOGUIPanelView;
 class wxTopLevelWindow;
 
 class GOGuiOrgan : public GODocumentBase, protected GOMidiCallback {
@@ -73,6 +75,8 @@ private:
    * filled in the constructor
    */
   GOResizable *p_MainWindow;
+  // the tabs for the panels docked in the main window
+  GOGUIPanelNotebook *p_PanelNotebook;
   GOConfig &r_config;
   GOMidiSystem &r_MidiSystem;
 
@@ -177,14 +181,21 @@ private:
 
   /** @return the main window as a top level window, or nullptr */
   wxTopLevelWindow *GetMainTopLevelWindow() const;
-  /** @return whether the main panel should be shown inside the main window */
-  bool IsMainPanelEmbedded() const;
+  /** @return whether the panels may be docked in the main window */
+  bool IsDockingEnabled() const;
+  /** @return whether the panel should be shown inside the main window: as the
+   * user has chosen, otherwise the main panel and the panels of its group */
+  bool IsPanelToDock(unsigned id);
 
 public:
   /*
    * constructor / destructor
    */
-  GOGuiOrgan(GOResizable *pMainWindow, GOConfig &config, GOMidiSystem &midi);
+  GOGuiOrgan(
+    GOResizable *pMainWindow,
+    GOGUIPanelNotebook *pPanelNotebook,
+    GOConfig &config,
+    GOMidiSystem &midi);
   ~GOGuiOrgan();
 
   /*
@@ -273,9 +284,26 @@ public:
   /** @param id the panel index to show, per GetPanel()/GetPanelCount() */
   void ShowPanel(unsigned id);
 
-  /** Closes and reopens the main panel (panel 0), so that it follows the
-   * current "organ panel in the main window" setting */
-  void ReopenMainPanel();
+  /** @param id the index of the panel to close if it is open */
+  void ClosePanel(unsigned id);
+
+  /** @return the index of the panel shown in the view, or -1 */
+  int FindPanel(const GOGUIPanelView *pView);
+
+  /** Moves an open panel from its tab of the main window to its own window
+   * @param id the panel index */
+  void DetachPanel(unsigned id);
+
+  /** Moves all open panel windows to the tabs of the main window */
+  void DockOpenPanels();
+
+  /** Opens the main panel (panel 0) in the main window if the "organ panel in
+   * the main window" setting is on, and moves the other open panels to the
+   * main window or to their own windows according to this setting */
+  void ApplyDocking();
+
+  /** @return whether any panel is open in its own window */
+  bool HasDetachedPanels();
 
   void ShowOrganSettingsDialog();
   void ShowMidiList();
