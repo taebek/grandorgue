@@ -115,6 +115,8 @@ public:
   GOGUILayoutEngine *GetLayoutEngine();
   void PrepareDraw(double scale, GOBitmap *background);
   void Draw(GODC &dc);
+  /** Draws the overlays of all controls. Called on each repaint */
+  void DrawOverlays(GODC &dc);
   const wxImage *GetWoodImage(unsigned woodImageNumber) const;
   const wxImage *LoadImage(const wxString &filename, const wxString &maskname);
   void HandleKey(int key);

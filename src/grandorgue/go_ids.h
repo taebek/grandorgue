@@ -2,7 +2,7 @@
  * GrandOrgue - a free pipe organ simulator
  *
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2009-2024 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2009-2026 GrandOrgue contributors (see AUTHORS)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as
@@ -98,7 +98,8 @@ enum {
   ID_VIEW_TB_FAVORITES,
   ID_VIEW_TB_FAVORITES_CUSTOMIZE,
   ID_VIEW_EMBED_PANEL,
-  ID_VIEW_LAST = ID_VIEW_EMBED_PANEL,
+  ID_VIEW_FRAME_KEYBOARDS,
+  ID_VIEW_LAST = ID_VIEW_FRAME_KEYBOARDS,
 
   // refreshes the status bar of the main window
   ID_STATUS_TIMER,

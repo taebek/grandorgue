@@ -320,6 +320,8 @@ GOAppWindow::GOAppWindow(
   p_ViewMenu = new wxMenu();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_EMBED_PANEL, _("Organ panel in the &main window"));
+  p_ViewMenu->AppendCheckItem(
+    ID_VIEW_FRAME_KEYBOARDS, _("&Green frame around the keyboards in use"));
   p_ViewMenu->AppendSeparator();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_TB_AUDIO_RECORDER, _("Toolbar: &audio recorder buttons"));
@@ -880,6 +882,10 @@ void GOAppWindow::OnViewOption(wxCommandEvent &event) {
     }
     UpdateLayout(true);
     break;
+  case ID_VIEW_FRAME_KEYBOARDS:
+    // the panels take it into account on the next repaint of the keyboards
+    r_config.IsKeyboardInUseFramed(!r_config.IsKeyboardInUseFramed());
+    break;
   case ID_VIEW_STATUSBAR:
     r_config.IsStatusBarShown(!r_config.IsStatusBarShown());
     ApplyStatusBar();
@@ -931,6 +937,9 @@ void GOAppWindow::OnUpdateViewOption(wxUpdateUIEvent &event) {
   switch (event.GetId()) {
   case ID_VIEW_EMBED_PANEL:
     event.Check(r_config.IsMainPanelEmbedded());
+    break;
+  case ID_VIEW_FRAME_KEYBOARDS:
+    event.Check(r_config.IsKeyboardInUseFramed());
     break;
   case ID_VIEW_TB_AUDIO_RECORDER:
     event.Check(r_config.IsToolbarAudioRecorderShown());

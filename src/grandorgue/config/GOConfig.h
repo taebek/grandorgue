@@ -226,6 +226,8 @@ public:
   GOSettingString ToolbarHiddenOrgans;
   // Whether the main organ panel is shown inside the main window
   GOSettingBool IsMainPanelEmbedded;
+  // Whether a frame is shown around the keyboards being played on the panels
+  GOSettingBool IsKeyboardInUseFramed;
 
   GOMidiDeviceConfigList m_MidiIn;
   GOMidiDeviceConfigList m_MidiOut;

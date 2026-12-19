@@ -399,6 +399,7 @@ GOConfig::GOConfig(
     ToolbarHiddenOrgans(
       this, GENERAL, wxT("ToolbarHiddenOrgans"), wxEmptyString),
     IsMainPanelEmbedded(this, GENERAL, wxT("MainPanelEmbedded"), false),
+    IsKeyboardInUseFramed(this, GENERAL, wxT("FrameKeyboardsInUse"), true),
     m_MidiIn(MIDI_IN),
     m_MidiOut(MIDI_OUT),
     MetronomeMeasure(this, wxT("Metronome"), wxT("Measure"), 0, 32, 4),

@@ -7,7 +7,11 @@
 
 #include "GODC.h"
 
+#include <algorithm>
+
+#include <wx/brush.h>
 #include <wx/dc.h>
+#include <wx/pen.h>
 
 #include "GOBitmap.h"
 #include "GOFont.h"
@@ -78,6 +82,19 @@ wxString GODC::WrapText(const wxString &string, unsigned width) {
   else
     str = str + wxT('\n') + line;
   return str;
+}
+
+void GODC::DrawFrame(
+  const wxRect &rect, const wxColour &color, unsigned width) {
+  const wxRect r = ScaleRect(rect);
+  const int w = std::max(1, (int)(width * m_Scale + 0.5));
+
+  m_DC->SetPen(*wxTRANSPARENT_PEN);
+  m_DC->SetBrush(wxBrush(color));
+  m_DC->DrawRectangle(r.GetX(), r.GetY(), r.GetWidth(), w);
+  m_DC->DrawRectangle(r.GetX(), r.GetY() + r.GetHeight() - w, r.GetWidth(), w);
+  m_DC->DrawRectangle(r.GetX(), r.GetY(), w, r.GetHeight());
+  m_DC->DrawRectangle(r.GetX() + r.GetWidth() - w, r.GetY(), w, r.GetHeight());
 }
 
 void GODC::DrawText(
