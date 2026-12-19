@@ -1,6 +1,6 @@
 /*
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2009-2023 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2009-2026 GrandOrgue contributors (see AUTHORS)
  * License GPL-2.0 or later
  * (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
  */
@@ -28,6 +28,14 @@ public:
   GODC(wxDC *dc, double scale, double fontScale);
 
   void DrawBitmap(GOBitmap &bitmap, const wxRect &target);
+
+  /**
+   * Draws a rectangular frame. The inner part of the rectangle is not touched
+   * @param rect the outer bounds of the frame (not scaled)
+   * @param color the color of the frame
+   * @param width the width of the frame lines (not scaled)
+   */
+  void DrawFrame(const wxRect &rect, const wxColour &color, unsigned width);
   void DrawText(
     const wxString &text,
     const wxRect &rect,

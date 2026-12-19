@@ -293,6 +293,12 @@ static const GOConfigEnum MIDI_FILE_CHANNEL_MAPPINGS({
   {wxT("UseInputNumber"), (int)GOConfig::MIDI_PLAY_CHANNELS_USE_INPUT_NUMBER},
 });
 
+static const GOConfigEnum KEYBOARD_IN_USE_HIGHLIGHTS({
+  {wxT("None"), (int)GOConfig::KEYBOARD_HIGHLIGHT_NONE},
+  {wxT("GreenFrame"), (int)GOConfig::KEYBOARD_HIGHLIGHT_GREEN_FRAME},
+  {wxT("WhiteFrame"), (int)GOConfig::KEYBOARD_HIGHLIGHT_WHITE_FRAME},
+});
+
 GOConfig::GOConfig(
   const std::string &instanceName, const std::string &confFilePath)
   : m_InstanceName(instanceName),
@@ -399,6 +405,12 @@ GOConfig::GOConfig(
     ToolbarHiddenOrgans(
       this, GENERAL, wxT("ToolbarHiddenOrgans"), wxEmptyString),
     IsMainPanelEmbedded(this, GENERAL, wxT("MainPanelEmbedded"), false),
+    KeyboardInUseHighlightType(
+      this,
+      GENERAL,
+      wxT("KeyboardInUseHighlight"),
+      KEYBOARD_IN_USE_HIGHLIGHTS,
+      KEYBOARD_HIGHLIGHT_WHITE_FRAME),
     m_MidiIn(MIDI_IN),
     m_MidiOut(MIDI_OUT),
     MetronomeMeasure(this, wxT("Metronome"), wxT("Measure"), 0, 32, 4),

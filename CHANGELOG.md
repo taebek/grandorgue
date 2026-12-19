@@ -1,3 +1,4 @@
+- Added highlighting of the keyboards being played on the organ panels with a green or a white frame (View menu)
 - Added an option for showing the main organ panel inside the main window (View menu)
 - Added optional toolbar buttons of the audio recorder, the MIDI recorder, the MIDI player and the favorite organs to the main window (View menu)
 - Added a status bar to the main window showing the name and the progress of the file played by the MIDI player (View menu)

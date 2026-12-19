@@ -66,6 +66,12 @@ public:
     // Each manual's channel is its own ODF-configured MIDIInputNumber
     MIDI_PLAY_CHANNELS_USE_INPUT_NUMBER,
   };
+  // How the keyboards being played are highlighted on the organ panels
+  enum KeyboardInUseHighlight {
+    KEYBOARD_HIGHLIGHT_NONE,
+    KEYBOARD_HIGHLIGHT_GREEN_FRAME,
+    KEYBOARD_HIGHLIGHT_WHITE_FRAME,
+  };
   /**
    * A callback that asks the user (or otherwise decides) which
    * MidiFileChannelMapping to use for a MIDI file lacking GrandOrgue's own
@@ -226,6 +232,8 @@ public:
   GOSettingString ToolbarHiddenOrgans;
   // Whether the main organ panel is shown inside the main window
   GOSettingBool IsMainPanelEmbedded;
+  // How the keyboards being played are highlighted on the panels
+  GOSettingEnum<KeyboardInUseHighlight> KeyboardInUseHighlightType;
 
   GOMidiDeviceConfigList m_MidiIn;
   GOMidiDeviceConfigList m_MidiOut;

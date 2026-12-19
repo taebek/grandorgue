@@ -181,6 +181,10 @@ void GOGUIPanelWidget::OnResizeTimer(wxTimerEvent &WXUNUSED(event)) {
 
 void GOGUIPanelWidget::OnDraw(wxDC *dc) {
   dc->DrawBitmap(m_ClientBitmap, 0, 0, false);
+
+  GODC DC(dc, m_Scale, m_FontScale);
+
+  m_panel->DrawOverlays(DC);
 }
 
 void GOGUIPanelWidget::OnErase(wxEraseEvent &event) {
@@ -217,7 +221,7 @@ void GOGUIPanelWidget::OnGOControl(wxCommandEvent &event) {
   GODC DC(&mdc, m_Scale, m_FontScale);
 
   control->Draw(DC);
-  RefreshRect(DC.ScaleRect(control->GetBoundingRect()), false);
+  RefreshRect(DC.ScaleRect(control->TakeRefreshRect()), false);
   event.Skip();
 }
 

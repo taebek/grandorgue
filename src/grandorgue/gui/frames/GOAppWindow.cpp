@@ -8,6 +8,7 @@
 #include "GOAppWindow.h"
 
 #include <algorithm>
+#include <unordered_map>
 
 #include <wx/button.h>
 #include <wx/choicdlg.h>
@@ -320,6 +321,16 @@ GOAppWindow::GOAppWindow(
   p_ViewMenu = new wxMenu();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_EMBED_PANEL, _("Organ panel in the &main window"));
+
+  wxMenu *highlightMenu = new wxMenu();
+
+  highlightMenu->AppendRadioItem(ID_VIEW_KEYBOARD_HIGHLIGHT_NONE, _("&None"));
+  highlightMenu->AppendRadioItem(
+    ID_VIEW_KEYBOARD_HIGHLIGHT_GREEN_FRAME, _("&Green frame"));
+  highlightMenu->AppendRadioItem(
+    ID_VIEW_KEYBOARD_HIGHLIGHT_WHITE_FRAME, _("&White frame"));
+  p_ViewMenu->AppendSubMenu(
+    highlightMenu, _("&Highlight the keyboards in use"));
   p_ViewMenu->AppendSeparator();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_TB_AUDIO_RECORDER, _("Toolbar: &audio recorder buttons"));
@@ -866,6 +877,15 @@ void GOAppWindow::ShowMidiPlayerState() {
     }
 }
 
+static const std::unordered_map<int, GOConfig::KeyboardInUseHighlight>
+  KEYBOARD_HIGHLIGHT_BY_MENU_ID = {
+    {ID_VIEW_KEYBOARD_HIGHLIGHT_NONE, GOConfig::KEYBOARD_HIGHLIGHT_NONE},
+    {ID_VIEW_KEYBOARD_HIGHLIGHT_GREEN_FRAME,
+     GOConfig::KEYBOARD_HIGHLIGHT_GREEN_FRAME},
+    {ID_VIEW_KEYBOARD_HIGHLIGHT_WHITE_FRAME,
+     GOConfig::KEYBOARD_HIGHLIGHT_WHITE_FRAME},
+};
+
 void GOAppWindow::OnViewOption(wxCommandEvent &event) {
   const int id = event.GetId();
   const int oldExtraHeight
@@ -879,6 +899,12 @@ void GOAppWindow::OnViewOption(wxCommandEvent &event) {
       UpdatePanelMenu();
     }
     UpdateLayout(true);
+    break;
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_NONE:
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_GREEN_FRAME:
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_WHITE_FRAME:
+    // the panels take it into account on the next repaint of the keyboards
+    r_config.KeyboardInUseHighlightType(KEYBOARD_HIGHLIGHT_BY_MENU_ID.at(id));
     break;
   case ID_VIEW_STATUSBAR:
     r_config.IsStatusBarShown(!r_config.IsStatusBarShown());
@@ -931,6 +957,13 @@ void GOAppWindow::OnUpdateViewOption(wxUpdateUIEvent &event) {
   switch (event.GetId()) {
   case ID_VIEW_EMBED_PANEL:
     event.Check(r_config.IsMainPanelEmbedded());
+    break;
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_NONE:
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_GREEN_FRAME:
+  case ID_VIEW_KEYBOARD_HIGHLIGHT_WHITE_FRAME:
+    event.Check(
+      r_config.KeyboardInUseHighlightType()
+      == KEYBOARD_HIGHLIGHT_BY_MENU_ID.at(event.GetId()));
     break;
   case ID_VIEW_TB_AUDIO_RECORDER:
     event.Check(r_config.IsToolbarAudioRecorderShown());

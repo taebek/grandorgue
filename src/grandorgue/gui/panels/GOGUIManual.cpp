@@ -7,6 +7,7 @@
 
 #include "GOGUIManual.h"
 
+#include <wx/colour.h>
 #include <wx/intl.h>
 #include <wx/log.h>
 
@@ -18,14 +19,28 @@
 #include "GOGUILayoutEngine.h"
 #include "GOGUIMouseState.h"
 #include "GOGUIPanel.h"
+#include "GOOrganController.h"
+#include "GOTimer.h"
+
+// how long the frame is shown after releasing the last key
+static constexpr int FRAME_HOLD_MS = 1000;
+// the distance between the keys and the frame
+static constexpr int FRAME_GAP = 2;
+static constexpr int FRAME_WIDTH = 5;
 
 GOGUIManual::GOGUIManual(
   GOGUIPanel *panel, GOManual *manual, unsigned manual_number)
   : GOGUIMidiControl(panel, manual, manual),
     m_manual(manual),
     m_ManualNumber(manual_number),
-    m_Keys() {
+    m_Keys(),
+    m_IsInUse(false),
+    m_IsFrameChanged(false) {
   p_layout->RegisterManual(this);
+}
+
+GOGUIManual::~GOGUIManual() {
+  p_panel->GetOrganFile()->GetTimer()->DeleteTimer(this);
 }
 
 bool GOGUIManual::IsSharp(unsigned key) { return m_Keys[key].IsSharp; }
@@ -461,7 +476,73 @@ void GOGUIManual::PrepareDraw(double scale, GOBitmap *background) {
   }
 }
 
+bool GOGUIManual::IsAnyKeyDown() const {
+  for (const KeyInfo &key : m_Keys)
+    if (m_manual->IsKeyDown(key.MidiNumber))
+      return true;
+  return false;
+}
+
+void GOGUIManual::SetInUse(bool isInUse) {
+  if (m_IsInUse != isInUse) {
+    m_IsInUse = isInUse;
+    m_IsFrameChanged = true;
+  }
+}
+
+void GOGUIManual::UpdateInUse() {
+  const bool isAnyKeyDown = IsAnyKeyDown();
+
+  if (isAnyKeyDown || m_IsInUse) {
+    GOTimer &timer = *p_panel->GetOrganFile()->GetTimer();
+
+    timer.DeleteTimer(this);
+    if (isAnyKeyDown)
+      SetInUse(true);
+    else // keep the frame for a while to avoid flickering between the notes
+      timer.SetRelativeTimer(FRAME_HOLD_MS, this);
+  }
+}
+
+void GOGUIManual::HandleTimer() {
+  if (!IsAnyKeyDown()) {
+    SetInUse(false);
+    p_panel->AddEvent(this);
+  }
+}
+
+wxRect GOGUIManual::GetFrameRect() const {
+  wxRect rect(m_BoundingRect);
+
+  return rect.Inflate(FRAME_GAP + FRAME_WIDTH);
+}
+
+void GOGUIManual::DrawOverlay(GODC &dc) {
+  if (m_IsInUse) {
+    switch (
+      p_panel->GetOrganFile()->GetSettings().KeyboardInUseHighlightType()) {
+    case GOConfig::KEYBOARD_HIGHLIGHT_GREEN_FRAME:
+      dc.DrawFrame(GetFrameRect(), wxColour(0, 200, 80), FRAME_WIDTH);
+      break;
+    case GOConfig::KEYBOARD_HIGHLIGHT_WHITE_FRAME:
+      dc.DrawFrame(GetFrameRect(), *wxWHITE, FRAME_WIDTH);
+      break;
+    case GOConfig::KEYBOARD_HIGHLIGHT_NONE:
+      break;
+    }
+  }
+}
+
+wxRect GOGUIManual::TakeRefreshRect() {
+  const bool isFrameChanged = m_IsFrameChanged;
+
+  m_IsFrameChanged = false;
+  // one more unit because of rounding of the scaled coordinates
+  return isFrameChanged ? GetFrameRect().Inflate(1) : m_BoundingRect;
+}
+
 void GOGUIManual::Draw(GODC &dc) {
+  UpdateInUse();
   for (unsigned i = 0; i < m_Keys.size(); i++) {
     GOBitmap &bitmap = m_manual->IsKeyDown(m_Keys[i].MidiNumber)
       ? m_Keys[i].OnBitmap

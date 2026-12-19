@@ -64,7 +64,19 @@ public:
 
   virtual void PrepareDraw(double scale, GOBitmap *background);
   virtual void Draw(GODC &dc);
+  /**
+   * Draws the things shown over the panel (e.g. the frame of a keyboard).
+   * Contrary to Draw(), it draws directly to the screen on each repaint, so it
+   * may draw outside of the bounding rectangle, and nothing has to be erased
+   */
+  virtual void DrawOverlay(GODC &dc) {}
   virtual const wxRect &GetBoundingRect();
+  /**
+   * Returns the rectangle to be repainted on the screen after Draw(). It is
+   * larger than the bounding rectangle if the overlay has been changed since
+   * the last call
+   */
+  virtual wxRect TakeRefreshRect() { return m_BoundingRect; }
   virtual bool HandleMousePress(
     int x, int y, bool right, GOGUIMouseState &state);
   virtual bool HandleMouseScroll(int x, int y, int amount);

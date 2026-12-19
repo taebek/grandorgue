@@ -812,6 +812,11 @@ void GOGUIPanel::Draw(GODC &dc) {
     m_controls[i]->Draw(dc);
 }
 
+void GOGUIPanel::DrawOverlays(GODC &dc) {
+  for (unsigned i = 0; i < m_controls.size(); i++)
+    m_controls[i]->DrawOverlay(dc);
+}
+
 void GOGUIPanel::BasicLoad(
   GOConfigReader &cfg, const wxString &group, bool isOpenByDefault) {
   GOSizeKeeper::Load(cfg, group);

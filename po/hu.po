@@ -5478,3 +5478,19 @@ msgstr "Válaszd ki az eszköztáron megjelenő orgonákat:"
 #: src/grandorgue/gui/frames/GOAppWindow.cpp
 msgid "Favorite organs toolbar"
 msgstr "Kedvenc orgonák eszköztára"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&Highlight the keyboards in use"
+msgstr "Használt &billentyűzet kiemelése"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&None"
+msgstr "&Nincs"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&Green frame"
+msgstr "&Zöld keret"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&White frame"
+msgstr "&Fehér keret"
