@@ -56,7 +56,9 @@ GOGUIPanel::GOGUIPanel(
     o_metrics(0),
     o_layout(0),
     p_view(0),
-    m_InitialOpenWindow(false) {
+    m_InitialOpenWindow(false),
+    m_DockedChoice(-1),
+    m_IsFrontTab(false) {
   p_OrganController->RegisterSaveableObject(this);
 }
 
@@ -178,6 +180,12 @@ void GOGUIPanel::Load(GOConfigReader &cfg, const wxString &group) {
     } else {
       panel_group = cfgGroup;
       panel_prefix = wxEmptyString;
+      // The old format has no place for the name and the menu group of the main
+      // panel, so they may be given in an otherwise empty Panel000 section
+      m_Name = cfg.ReadString(
+        ODFSetting, wxT("Panel000"), wxT("Name"), false, m_Name);
+      m_GroupName
+        = cfg.ReadString(ODFSetting, wxT("Panel000"), wxT("Group"), false);
     }
     is_main_panel = true;
   } else {
@@ -822,11 +830,19 @@ void GOGUIPanel::BasicLoad(
   GOSizeKeeper::Load(cfg, group);
   m_InitialOpenWindow = cfg.ReadBoolean(
     CMBSetting, m_group, wxT("WindowDisplayed"), false, isOpenByDefault);
+  m_DockedChoice = cfg.ReadInteger(
+    CMBSetting, m_group, wxT("WindowDocked"), -1, 1, false, -1);
+  m_IsFrontTab = cfg.ReadBoolean(
+    CMBSetting, m_group, wxT("WindowFrontTab"), false, false);
 }
 
 void GOGUIPanel::Save(GOConfigWriter &cfg) {
   GOSizeKeeper::Save(cfg);
   cfg.WriteBoolean(m_group, wxT("WindowDisplayed"), m_InitialOpenWindow);
+  if (m_DockedChoice >= 0)
+    cfg.WriteInteger(m_group, wxT("WindowDocked"), m_DockedChoice);
+  if (m_IsFrontTab)
+    cfg.WriteBoolean(m_group, wxT("WindowFrontTab"), true);
 }
 
 void GOGUIPanel::Modified() { p_OrganController->SetOrganModified(); }

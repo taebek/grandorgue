@@ -18,6 +18,7 @@
 #include "gui/wxcontrols/go_gui_utils.h"
 
 #include "GOGUIPanel.h"
+#include "GOGUIPanelNotebook.h"
 #include "GOGUIPanelWidget.h"
 
 BEGIN_EVENT_TABLE(GOGUIPanelView, wxScrolledWindow)
@@ -44,10 +45,15 @@ GOGUIPanelView *GOGUIPanelView::createWithFrame(
 }
 
 GOGUIPanelView *GOGUIPanelView::createEmbedded(
-  GODocumentBase *doc, GOGUIPanel *panel, wxTopLevelWindow *mainWindow) {
-  GOGUIPanelView *pView = new GOGUIPanelView(doc, panel, mainWindow, true);
+  GODocumentBase *doc,
+  GOGUIPanel *panel,
+  wxTopLevelWindow *mainWindow,
+  GOGUIPanelNotebook *pNotebook) {
+  GOGUIPanelView *pView
+    = new GOGUIPanelView(doc, panel, mainWindow, pNotebook);
 
   pView->InitEmbedded();
+  pNotebook->AddView(pView, panel->GetName());
   return pView;
 }
 
@@ -55,20 +61,21 @@ GOGUIPanelView::GOGUIPanelView(
   GODocumentBase *doc,
   GOGUIPanel *panel,
   wxTopLevelWindow *topWindow,
-  bool isEmbedded)
-  : wxScrolledWindow(topWindow),
+  GOGUIPanelNotebook *pNotebook)
+  : wxScrolledWindow(
+    pNotebook ? (wxWindow *)pNotebook : (wxWindow *)topWindow),
     // an embedded view is shown/hidden/destroyed by itself, a detached view
     // together with its own frame
-    GODocumentView(doc, isEmbedded ? (wxWindow *)this : topWindow),
+    GODocumentView(doc, pNotebook ? (wxWindow *)this : (wxWindow *)topWindow),
     m_panelwidget(new GOGUIPanelWidget(panel, this)),
     m_panel(panel),
     m_TopWindow(topWindow),
-    m_IsEmbedded(isEmbedded),
+    p_notebook(pNotebook),
     m_NaturalSize(panel->GetWidth(), panel->GetHeight()) {}
 
 GOGUIPanelView::GOGUIPanelView(
   GODocumentBase *doc, GOGUIPanel *panel, wxTopLevelWindow *topWindow)
-  : GOGUIPanelView(doc, panel, topWindow, false) {
+  : GOGUIPanelView(doc, panel, topWindow, nullptr) {
   // Set a black background color (especially useful if user switches to full
   // screen)
   topWindow->SetBackgroundColour(*wxBLACK);
@@ -126,7 +133,7 @@ GOGUIPanelView::GOGUIPanelView(
 
 void GOGUIPanelView::InitEmbedded() {
   // The view lives inside the main window. It must not change the main
-  // window's size or decorations: the main window places it in its sizer.
+  // window's size or decorations: the notebook determines its size.
   // GOAppWindow's own EVT_CHAR_HOOK already handles the keyboard shortcuts.
   SetBackgroundColour(*wxBLACK);
   SetMinSize(wxSize(100, 100));
@@ -170,6 +177,8 @@ void GOGUIPanelView::RemoveView() {
   if (m_panel)
     m_panel->SetView(NULL);
   m_panel = NULL;
+  if (p_notebook)
+    p_notebook->RemoveView(this);
   GODocumentView::RemoveView();
 }
 
@@ -181,9 +190,10 @@ void GOGUIPanelView::AddEvent(GOGUIControl *control) {
 
 void GOGUIPanelView::SyncState() {
   // the main window position belongs to the main window, not to the panel
-  if (m_IsEmbedded && m_panel)
+  if (p_notebook && m_panel) {
     m_panel->SetInitialOpenWindow(true);
-  else if (m_TopWindow)
+    m_panel->SetFrontTab(p_notebook->GetSelectedView() == this);
+  } else if (m_TopWindow)
     m_panel->CaptureSizeInfo(*m_TopWindow);
 }
 
@@ -193,9 +203,21 @@ bool GOGUIPanelView::Destroy() {
   return wxScrolledWindow::Destroy();
 }
 
+void GOGUIPanelView::ShowView() {
+  if (p_notebook)
+    // the notebook shows and hides its pages itself
+    p_notebook->SelectView(this);
+  else
+    GODocumentView::ShowView();
+}
+
+void GOGUIPanelView::FocusPanel() {
+  m_panelwidget->CallAfter(&GOGUIPanelWidget::Focus);
+}
+
 void GOGUIPanelView::Raise() {
   wxScrolledWindow::Raise();
-  m_panelwidget->CallAfter(&GOGUIPanelWidget::Focus);
+  FocusPanel();
 }
 
 void GOGUIPanelView::OnSize(wxSizeEvent &event) {

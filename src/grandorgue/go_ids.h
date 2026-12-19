@@ -84,6 +84,10 @@ enum {
   ID_PANEL_MENU,
   ID_PANEL_FIRST,
   ID_PANEL_LAST = ID_PANEL_FIRST + 200,
+  // docking the organ panels in the main window
+  ID_PANEL_DOCK_OPEN,
+  ID_PANEL_TAB_DETACH,
+  ID_PANEL_TAB_CLOSE,
 
   ID_CHECK_FOR_UPDATES,
   ID_DOWNLOAD_NEW_RELEASE,

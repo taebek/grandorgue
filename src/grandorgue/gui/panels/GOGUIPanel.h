@@ -66,6 +66,11 @@ protected:
   GOGUILayoutEngine *o_layout;
   GOGUIPanelView *p_view;
   bool m_InitialOpenWindow;
+  // whether the user has docked the panel in the main window: 1 - yes, 0 - no,
+  // -1 - not chosen yet
+  int m_DockedChoice;
+  // whether the panel was in the front tab of the main window
+  bool m_IsFrontTab;
 
   void LoadControl(GOGUIControl *control, GOConfigReader &cfg, wxString group);
   void LoadBackgroundControl(
@@ -131,6 +136,11 @@ public:
   bool IsKeyboardInputUsed() const;
 
   void SetInitialOpenWindow(bool open);
+
+  int GetDockedChoice() const { return m_DockedChoice; }
+  void SetDockedChoice(int choice) { m_DockedChoice = choice; }
+  bool IsFrontTab() const { return m_IsFrontTab; }
+  void SetFrontTab(bool isFront) { m_IsFrontTab = isFront; }
 };
 
 #endif

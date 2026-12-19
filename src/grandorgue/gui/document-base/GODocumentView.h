@@ -26,7 +26,7 @@ public:
   GODocumentBase *GetDocument() const { return m_doc; }
 
   virtual void RemoveView();
-  void ShowView();
+  virtual void ShowView();
 
   virtual void SyncState();
 };

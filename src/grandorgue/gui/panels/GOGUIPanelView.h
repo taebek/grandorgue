@@ -16,6 +16,7 @@ class wxTopLevelWindow;
 
 class GOGUIControl;
 class GOGUIPanel;
+class GOGUIPanelNotebook;
 class GOGUIPanelWidget;
 
 class GOGUIPanelView : public wxScrolledWindow, public GODocumentView {
@@ -23,8 +24,9 @@ private:
   GOGUIPanelWidget *m_panelwidget;
   GOGUIPanel *m_panel;
   wxTopLevelWindow *m_TopWindow;
-  // true if the view is placed inside the main window instead of its own frame
-  bool m_IsEmbedded;
+  // the tabs of the main window containing the view, or nullptr if the view
+  // has its own frame
+  GOGUIPanelNotebook *p_notebook;
   // the panel size at 100% scaling
   wxSize m_NaturalSize;
   wxSize m_Scroll;
@@ -32,13 +34,14 @@ private:
   /**
    * Initializes the members only. The public constructor and createEmbedded()
    * finish the initialization
-   * @param isEmbedded whether the view is placed inside the main window
+   * @param pNotebook the tabs of the main window to place the view in, or
+   *   nullptr if topWindow is the own frame of the view
    */
   GOGUIPanelView(
     GODocumentBase *doc,
     GOGUIPanel *panel,
     wxTopLevelWindow *topWindow,
-    bool isEmbedded);
+    GOGUIPanelNotebook *pNotebook);
   /** Sets up a view placed inside the main window */
   void InitEmbedded();
 
@@ -50,12 +53,14 @@ public:
     GODocumentBase *doc, GOGUIPanel *panel, wxTopLevelWindow *parent);
   ~GOGUIPanelView();
 
-  // creates a PanelView as a child of the main window (no own frame).
-  // The main window is responsible for placing it into its layout
+  // creates a PanelView as a new tab of the main window (no own frame)
   static GOGUIPanelView *createEmbedded(
-    GODocumentBase *doc, GOGUIPanel *panel, wxTopLevelWindow *mainWindow);
+    GODocumentBase *doc,
+    GOGUIPanel *panel,
+    wxTopLevelWindow *mainWindow,
+    GOGUIPanelNotebook *pNotebook);
 
-  bool IsEmbedded() const { return m_IsEmbedded; }
+  bool IsEmbedded() const { return p_notebook; }
   // the size of the panel at 100% scaling
   const wxSize &GetNaturalSize() const { return m_NaturalSize; }
 
@@ -66,6 +71,10 @@ public:
     GODocumentBase *doc, GOGUIPanel *panel);
   void SyncState();
 
+  // brings the own frame or the tab of the view to the front
+  void ShowView() override;
+  // lets the panel receive the computer keyboard events
+  void FocusPanel();
   void Raise();
   bool Destroy();
   void RemoveView();

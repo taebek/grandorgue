@@ -5494,3 +5494,15 @@ msgstr "&Zöld keret"
 #: src/grandorgue/gui/frames/GOAppWindow.cpp
 msgid "&White frame"
 msgstr "&Fehér keret"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "Open in its &own window"
+msgstr "Megnyitás &külön ablakban"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "&Dock the open panel windows in the main window"
+msgstr "Nyitott lapok &dokkolása a főablakba"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "Open the current &tab in its own window"
+msgstr "Az aktuális &fül megnyitása külön ablakban"

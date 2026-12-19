@@ -1,3 +1,4 @@
+- Added docking of any organ panels as tabs in the main window (Panel menu), and the ability to place the main panel into a submenu of the Panel menu with the ODF keys Name and Group of the Panel000 section
 - Added highlighting of the keyboards being played on the organ panels with a green or a white frame (View menu)
 - Added an option for showing the main organ panel inside the main window (View menu)
 - Added optional toolbar buttons of the audio recorder, the MIDI recorder, the MIDI player and the favorite organs to the main window (View menu)

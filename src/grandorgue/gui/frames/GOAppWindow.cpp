@@ -47,6 +47,7 @@
 #include "gui/dialogs/settings/GOSettingsReason.h"
 #include "gui/frames/GOToolbarIcons.h"
 #include "gui/panels/GOGUIPanel.h"
+#include "gui/panels/GOGUIPanelNotebook.h"
 #include "gui/panels/GOGUIPanelView.h"
 #include "gui/wxcontrols/GOAudioGauge.h"
 #include "gui/wxcontrols/go_gui_utils.h"
@@ -126,6 +127,8 @@ EVT_MENU(ID_MEMORY, GOAppWindow::OnSettingsMemoryEnter)
 EVT_MENU(ID_TRANSPOSE, GOAppWindow::OnSettingsTranspose)
 EVT_MENU(ID_RELEASELENGTH, GOAppWindow::OnSettingsReleaseLength)
 EVT_MENU_RANGE(ID_PANEL_FIRST, ID_PANEL_LAST, GOAppWindow::OnPanel)
+EVT_MENU(ID_PANEL_DOCK_OPEN, GOAppWindow::OnPanelDocking)
+EVT_MENU(ID_PANEL_TAB_DETACH, GOAppWindow::OnPanelDocking)
 EVT_MENU_RANGE(ID_PRESET_0, ID_PRESET_LAST, GOAppWindow::OnPreset)
 EVT_MENU_RANGE(
   ID_TEMPERAMENT_0, ID_TEMPERAMENT_LAST, GOAppWindow::OnTemperament)
@@ -190,6 +193,7 @@ GOAppWindow::GOAppWindow(
     p_OrganController(nullptr),
     m_ToolBar(NULL),
     p_MainSizer(NULL),
+    p_PanelNotebook(NULL),
     m_NBaseTools(0),
     p_ExtraToolBar(NULL),
     m_HadEmbeddedView(false),
@@ -465,6 +469,13 @@ GOAppWindow::GOAppWindow(
 
   m_NBaseTools = m_ToolBar->GetToolsCount();
   p_MainSizer = new wxBoxSizer(wxVERTICAL);
+  p_PanelNotebook = new GOGUIPanelNotebook(this);
+  p_PanelNotebook->Hide();
+  p_PanelNotebook->Bind(
+    wxEVT_AUINOTEBOOK_PAGE_CLOSE, &GOAppWindow::OnPanelTabClose, this);
+  p_PanelNotebook->Bind(
+    wxEVT_AUINOTEBOOK_TAB_RIGHT_UP, &GOAppWindow::OnPanelTabMenu, this);
+  p_MainSizer->Add(p_PanelNotebook, 1, wxEXPAND);
   SetSizer(p_MainSizer);
   SetAutoLayout(true);
   UpdateOptionalTools();
@@ -536,15 +547,7 @@ void GOAppWindow::UpdateSize() {
 }
 
 GOGUIPanelView *GOAppWindow::FindEmbeddedView() const {
-  GOGUIPanelView *pFound = nullptr;
-
-  for (wxWindow *pWin : GetChildren()) {
-    GOGUIPanelView *pView = dynamic_cast<GOGUIPanelView *>(pWin);
-
-    if (!pFound && pView && pView->IsEmbedded() && !pWin->IsBeingDeleted())
-      pFound = pView;
-  }
-  return pFound;
+  return p_PanelNotebook ? p_PanelNotebook->GetSelectedView() : nullptr;
 }
 
 void GOAppWindow::UpdateLayout(bool isToFit) {
@@ -555,7 +558,6 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     p_ExtraToolBar->Realize();
 
   GOGUIPanelView *pView = FindEmbeddedView();
-  bool isNewView = false;
 
   if (!pView && m_HadEmbeddedView) {
     // the organ panel has just been removed: remember the window size for
@@ -569,10 +571,8 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     pView ? GetWindowStyleFlag() | wxMAXIMIZE_BOX
           : GetWindowStyleFlag() & ~wxMAXIMIZE_BOX);
 
-  if (pView && !p_MainSizer->GetItem(pView)) {
-    p_MainSizer->Add(pView, 1, wxEXPAND);
-    isNewView = true;
-  }
+  if (p_PanelNotebook)
+    p_PanelNotebook->Show(pView != nullptr);
 
   const int extraHeight
     = p_ExtraToolBar ? p_ExtraToolBar->GetBestSize().GetHeight() : 0;
@@ -610,7 +610,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     SetMaxSize(wxSize(bestFrameWidth * 4, frameSize.GetHeight()));
   } else {
     const GOLogicalRect &savedRect = r_config.GetEmbeddedWindowRect();
-    const bool isToRestore = !isToFit && (isNewView || !m_HadEmbeddedView)
+    const bool isToRestore = !isToFit && !m_HadEmbeddedView
       && savedRect.width && savedRect.height;
 
     if (isToRestore) {
@@ -619,8 +619,8 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
         wxRect(savedRect.x, savedRect.y, savedRect.width, savedRect.height));
       if (r_config.IsEmbeddedWindowMaximized())
         Maximize(true);
-    } else if (isToFit || isNewView || !m_HadEmbeddedView) {
-      const wxSize natural = pView->GetNaturalSize();
+    } else if (isToFit || !m_HadEmbeddedView) {
+      const wxSize natural = p_PanelNotebook->GetNaturalSize();
       const wxRect area = wxDisplay(this).GetClientArea();
       // leave some room for the window decorations, the menu and the toolbar
       const int maxWidth = area.GetWidth() * 95 / 100;
@@ -895,7 +895,10 @@ void GOAppWindow::OnViewOption(wxCommandEvent &event) {
   case ID_VIEW_EMBED_PANEL:
     r_config.IsMainPanelEmbedded(!r_config.IsMainPanelEmbedded());
     if (mp_organ && p_OrganController) {
-      mp_organ->ReopenMainPanel();
+      if (r_config.IsMainPanelEmbedded() && mp_organ->GetPanelCount() > 0)
+        // the option is about the main panel: dock it even if detached earlier
+        mp_organ->GetPanel(0)->SetDockedChoice(-1);
+      mp_organ->ApplyDocking();
       UpdatePanelMenu();
     }
     UpdateLayout(true);
@@ -1318,7 +1321,8 @@ void GOAppWindow::Open(const GOOrgan &organ) {
     GOMutexLocker m_locker(m_mutex, true);
 
     if (m_locker.IsLocked()) {
-      mp_organ = std::make_unique<GOGuiOrgan>(this, r_config, r_MidiSystem);
+      mp_organ = std::make_unique<GOGuiOrgan>(
+        this, p_PanelNotebook, r_config, r_MidiSystem);
       LoadOrgan(organ);
     }
   }
@@ -1330,6 +1334,62 @@ void GOAppWindow::OnPanel(wxCommandEvent &event) {
   if (mp_organ && no < mp_organ->GetPanelCount())
     mp_organ->ShowPanel(no);
   UpdateLayout(false);
+}
+
+void GOAppWindow::OnPanelDocking(wxCommandEvent &event) {
+  if (mp_organ && p_OrganController) {
+    if (event.GetId() == ID_PANEL_DOCK_OPEN) {
+      r_config.IsMainPanelEmbedded(true);
+      r_config.Flush();
+      mp_organ->DockOpenPanels();
+      UpdatePanelMenu();
+      UpdateLayout(false);
+    } else
+      UndockPanel(mp_organ->FindPanel(FindEmbeddedView()), true);
+  }
+}
+
+void GOAppWindow::UndockPanel(int panelId, bool isToReopen) {
+  if (
+    mp_organ && p_OrganController && panelId >= 0
+    && panelId < (int)mp_organ->GetPanelCount()) {
+    if (isToReopen)
+      mp_organ->DetachPanel(panelId);
+    else
+      mp_organ->ClosePanel(panelId);
+    UpdatePanelMenu();
+    UpdateLayout(false);
+  }
+}
+
+void GOAppWindow::OnPanelTabClose(wxAuiNotebookEvent &event) {
+  const int panelId = mp_organ
+    ? mp_organ->FindPanel(p_PanelNotebook->GetView(event.GetSelection()))
+    : -1;
+
+  // the document closes the panel, not the notebook. And not from inside of
+  // the notebook's own event processing
+  event.Veto();
+  CallAfter([this, panelId]() { UndockPanel(panelId, false); });
+}
+
+void GOAppWindow::OnPanelTabMenu(wxAuiNotebookEvent &event) {
+  const int panelId = mp_organ
+    ? mp_organ->FindPanel(p_PanelNotebook->GetView(event.GetSelection()))
+    : -1;
+
+  if (panelId >= 0)
+    CallAfter([this, panelId]() {
+      wxMenu menu;
+
+      menu.Append(ID_PANEL_TAB_DETACH, _("Open in its &own window"));
+      menu.Append(ID_PANEL_TAB_CLOSE, _("&Close"));
+
+      const int id = GetPopupMenuSelectionFromUser(menu);
+
+      if (id != wxID_NONE)
+        UndockPanel(panelId, id == ID_PANEL_TAB_DETACH);
+    });
 }
 
 void GOAppWindow::OnIsModifiedChanged(bool modified) {
@@ -1366,6 +1426,18 @@ void GOAppWindow::UpdatePanelMenu() {
     item->SetItemLabel(panel->GetName());
     item->Check(
       mp_organ->WindowExists(GOGuiOrgan::PANEL, panel) ? true : false);
+  }
+  if (panelcount > 0) {
+    m_panel_menu->AppendSeparator();
+    m_panel_menu
+      ->Append(
+        ID_PANEL_DOCK_OPEN,
+        _("&Dock the open panel windows in the main window"))
+      ->Enable(mp_organ->HasDetachedPanels());
+    m_panel_menu
+      ->Append(
+        ID_PANEL_TAB_DETACH, _("Open the current &tab in its own window"))
+      ->Enable(FindEmbeddedView());
   }
 }
 
