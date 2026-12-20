@@ -13,8 +13,10 @@
 class GOGUIPanelView;
 
 /**
- * The tabs of the organ panels docked in the main window. The tab bar is
- * visible only if there are at least two panels
+ * The tabs of the organ panels docked in the main window. There may be also
+ * other tabs, not belonging to the organ (e.g. the MIDI playlist). The tab bar
+ * is visible only if there are at least two tabs or the only tab is not an
+ * organ panel
  */
 class GOGUIPanelNotebook : public wxAuiNotebook {
 private:
@@ -32,6 +34,18 @@ public:
   void RemoveView(GOGUIPanelView *pView);
   /** Brings the tab of the view to the front */
   void SelectView(GOGUIPanelView *pView);
+
+  /**
+   * Adds a window, that is already a child of this notebook and is not an
+   * organ panel, as a new tab
+   */
+  void AddOtherPage(wxWindow *pWindow, const wxString &title, bool isToSelect);
+  /** Removes the tab of the window. Does not destroy the window */
+  void RemoveOtherPage(wxWindow *pWindow);
+  /** @return whether the window is a tab of this notebook */
+  bool HasPage(wxWindow *pWindow) const {
+    return GetPageIndex(pWindow) != wxNOT_FOUND;
+  }
 
   /** @return the view of the tab, or nullptr if there is no such tab */
   GOGUIPanelView *GetView(int pageIndex) const;

@@ -43,6 +43,8 @@ private:
   float m_Speed;
   bool m_IsPlaying;
   bool m_Pause;
+  // whether the last playing has reached the end of the file
+  bool m_IsFinished;
   unsigned m_DeviceID;
 
   void ButtonStateChanged(int id, bool newState) override;
@@ -105,6 +107,11 @@ public:
   void StopPlaying();
   bool IsPlaying();
   bool IsPaused() const { return m_IsPlaying && m_Pause; }
+  /**
+   * @return whether the last playing has reached the end of the file. Reset
+   *   when a file is loaded or the playing is started again
+   */
+  bool IsFinished() const { return m_IsFinished; }
 
   /** @return the path of the loaded MIDI file, or empty if none loaded */
   const wxString &GetFileName() const { return m_FileName; }

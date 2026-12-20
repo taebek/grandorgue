@@ -224,6 +224,16 @@ public:
   // Hashes of the organs hidden from the favorite organs toolbar, separated by
   // spaces
   GOSettingString ToolbarHiddenOrgans;
+  // The MIDI playlist: whether it is shown, whether it is a tab of the main
+  // window (otherwise it is in its own window)
+  GOSettingBool IsMidiPlaylistShown;
+  GOSettingBool IsMidiPlaylistDocked;
+  // whether to play the next file of the playlist when one ends
+  GOSettingBool IsMidiPlaylistAutoNext;
+  // whether to start the playlist again after its last file
+  GOSettingBool IsMidiPlaylistRepeat;
+  // the paths of the files of the playlist, separated by '|'
+  GOSettingString MidiPlaylistFiles;
   // Whether the main organ panel is shown inside the main window
   GOSettingBool IsMainPanelEmbedded;
   // Whether a frame is shown around the keyboards being played on the panels

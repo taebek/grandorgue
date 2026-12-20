@@ -398,6 +398,11 @@ GOConfig::GOConfig(
     IsToolbarFavoritesShown(this, GENERAL, wxT("ToolbarFavorites"), false),
     ToolbarHiddenOrgans(
       this, GENERAL, wxT("ToolbarHiddenOrgans"), wxEmptyString),
+    IsMidiPlaylistShown(this, GENERAL, wxT("MidiPlaylistShown"), false),
+    IsMidiPlaylistDocked(this, GENERAL, wxT("MidiPlaylistDocked"), true),
+    IsMidiPlaylistAutoNext(this, GENERAL, wxT("MidiPlaylistAutoNext"), true),
+    IsMidiPlaylistRepeat(this, GENERAL, wxT("MidiPlaylistRepeat"), false),
+    MidiPlaylistFiles(this, GENERAL, wxT("MidiPlaylistFiles"), wxEmptyString),
     IsMainPanelEmbedded(this, GENERAL, wxT("MainPanelEmbedded"), false),
     IsKeyboardInUseFramed(this, GENERAL, wxT("FrameKeyboardsInUse"), true),
     m_MidiIn(MIDI_IN),
