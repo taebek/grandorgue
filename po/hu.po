@@ -5500,10 +5500,6 @@ msgid "MIDI p&laylist\tCtrl+Shift+P"
 msgstr "MIDI le&játszólista\tCtrl+Shift+P"
 
 #: src/grandorgue/gui/frames/GOAppWindow.cpp
-msgid "MIDI p&laylist"
-msgstr "MIDI le&játszólista"
-
-#: src/grandorgue/gui/frames/GOAppWindow.cpp
 msgid "MIDI playlist"
 msgstr "MIDI lejátszólista"
 
