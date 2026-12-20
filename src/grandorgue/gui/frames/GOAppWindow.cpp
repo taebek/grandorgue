@@ -779,9 +779,11 @@ wxToolBar *GOAppWindow::CreateFavoritesToolBar() {
   for (const GOOrgan *pOrgan : r_config.GetOrganList()) {
     const wxString hash = pOrgan->GetOrganHash();
 
+    // an organ whose files are missing (e.g. the demo organ of an old
+    // installation folder) is not shown
     if (
       m_FavoriteOrganHashes.size() < nMaxButtons
-      && !IsOrganHiddenOnToolbar(hash)) {
+      && !IsOrganHiddenOnToolbar(hash) && pOrgan->IsUsable(r_config)) {
       wxString label = pOrgan->GetChurchName();
 
       if (label.IsEmpty())
@@ -808,17 +810,18 @@ wxToolBar *GOAppWindow::CreateFavoritesToolBar() {
 
 void GOAppWindow::CustomizeFavoritesToolBar() {
   const ptr_vector<GOOrgan> &organs = r_config.GetOrganList();
+  // the organs that may be shown on the toolbar: their files exist
+  std::vector<const GOOrgan *> usableOrgans;
   wxArrayString titles;
   wxArrayInt selections;
 
-  for (unsigned nOrgans = organs.size(), organI = 0; organI < nOrgans;
-       organI++) {
-    const GOOrgan &organ = *organs[organI];
-
-    titles.Add(organ.GetUITitle());
-    if (!IsOrganHiddenOnToolbar(organ.GetOrganHash()))
-      selections.Add(organI);
-  }
+  for (const GOOrgan *pOrgan : organs)
+    if (pOrgan->IsUsable(r_config)) {
+      if (!IsOrganHiddenOnToolbar(pOrgan->GetOrganHash()))
+        selections.Add(usableOrgans.size());
+      titles.Add(pOrgan->GetUITitle());
+      usableOrgans.push_back(pOrgan);
+    }
 
   wxMultiChoiceDialog dlg(
     this,
@@ -831,12 +834,12 @@ void GOAppWindow::CustomizeFavoritesToolBar() {
     const wxArrayInt shown = dlg.GetSelections();
     wxString hiddenHashes;
 
-    for (unsigned nOrgans = organs.size(), organI = 0; organI < nOrgans;
+    for (unsigned nOrgans = usableOrgans.size(), organI = 0; organI < nOrgans;
          organI++)
       if (shown.Index(organI) == wxNOT_FOUND) {
         if (!hiddenHashes.IsEmpty())
           hiddenHashes += wxT(" ");
-        hiddenHashes += organs[organI]->GetOrganHash();
+        hiddenHashes += usableOrgans[organI]->GetOrganHash();
       }
     r_config.ToolbarHiddenOrgans(hiddenHashes);
     UpdateOptionalTools();
@@ -1551,6 +1554,38 @@ void GOAppWindow::UpdateTemperamentMenu() {
   wxString temperament = wxEmptyString;
   if (p_OrganController)
     temperament = p_OrganController->GetTemperament();
+
+  GOTemperamentList &temperaments = r_config.GetTemperaments();
+  const unsigned nItems = std::min(
+    temperaments.GetTemperamentCount(),
+    (unsigned)(ID_TEMPERAMENT_LAST - ID_TEMPERAMENT_0));
+  wxString key;
+
+  for (unsigned i = 0; i < nItems; i++) {
+    const GOTemperament &t = temperaments.GetTemperament(i);
+
+    key << t.GetGroupTitle() << wxT('\t') << t.GetTitle() << wxT('\n');
+  }
+  if (key == m_TemperamentMenuKey) {
+    /*
+     * The list of the temperaments is the same: only update the items.
+     * Rebuilding the menu on each opening made the menu bar flicker on
+     * Windows, because each added or removed item redraws the menu bar
+     */
+    for (unsigned i = 0; i < nItems; i++) {
+      wxMenuItem *e = m_temperament_menu->FindItem(ID_TEMPERAMENT_0 + i);
+      const bool isEnabled = p_OrganController;
+      const bool isChecked
+        = temperaments.GetTemperament(i).GetName() == temperament;
+
+      if (e && e->IsEnabled() != isEnabled)
+        e->Enable(isEnabled);
+      if (e && e->IsChecked() != isChecked)
+        e->Check(isChecked);
+    }
+    return;
+  }
+  m_TemperamentMenuKey = key;
 
   while (m_temperament_menu->GetMenuItemCount() > 0)
     m_temperament_menu->Destroy(m_temperament_menu->FindItemByPosition(

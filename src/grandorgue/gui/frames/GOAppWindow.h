@@ -67,6 +67,8 @@ private:
   wxMenu *m_favorites_menu;
   wxMenu *m_recent_menu;
   wxMenu *m_temperament_menu;
+  // the groups and the titles of the temperaments in m_temperament_menu
+  wxString m_TemperamentMenuKey;
   wxMenu *p_ViewMenu;
 
   // the number of the status bar fields: the MIDI file and its progress
