@@ -5831,3 +5831,13 @@ msgstr "Orgona erősítés:"
 #, c-format
 msgid "%+.1f dB (ODF: %+.1f dB)"
 msgstr "%+.1f dB (ODF: %+.1f dB)"
+
+msgid ""
+"Centred pedal: up adds stages, down takes them away; any registration "
+"change returns it to the middle"
+msgstr ""
+"Középállású pedál: felfelé regisztereket ad hozzá, lefelé elvesz; bármilyen "
+"regisztrálás után visszaáll középre"
+
+msgid "Steps to each side:"
+msgstr "Fokozatok mindkét irányban:"

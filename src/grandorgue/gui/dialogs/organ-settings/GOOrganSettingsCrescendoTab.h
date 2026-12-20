@@ -44,10 +44,14 @@ private:
   std::vector<std::vector<std::vector<bool>>> m_Steps;
   std::vector<bool> m_IsOverride;
   unsigned m_PedalProgram = 0;
+  bool m_IsRelative = true;
+  unsigned m_RelativeSteps = 10;
   // which program and step are shown now
   unsigned m_CurrProgram = 0;
   unsigned m_CurrStep = 0;
 
+  wxCheckBox *m_RelativeCheck;
+  wxChoice *m_RelativeStepsChoice;
   wxChoice *m_PedalProgramChoice;
   wxChoice *m_EditProgramChoice;
   wxCheckBox *m_AddModeCheck;
@@ -72,6 +76,8 @@ private:
 
   bool TransferDataToWindow() override;
 
+  void OnRelativeChanged(wxCommandEvent &e);
+  void OnRelativeStepsChanged(wxCommandEvent &e);
   void OnPedalProgramChanged(wxCommandEvent &e);
   void OnEditProgramChanged(wxCommandEvent &e);
   void OnAddModeChanged(wxCommandEvent &e);

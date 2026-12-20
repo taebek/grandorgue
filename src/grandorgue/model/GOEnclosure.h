@@ -34,6 +34,7 @@ private:
 
   uint8_t m_AmpMinimumLevel;
   uint8_t m_MIDIValue;
+  wxString m_DisplaySuffix;
 
   // The ODF-authored (or, for internal enclosures, always-0) shelf
   // parameters. Serve two purposes, same as m_DefaultAmpMinimumLevel: (1)
@@ -179,6 +180,12 @@ public:
   void SetAmpMinimumLevel(uint8_t v);
   void SetEnclosureValue(uint8_t n);
   int GetEnclosureValue() const { return m_MIDIValue; }
+  /**
+   * An additional text shown after the label of the enclosure on the panels
+   * (e.g. the position of a centred crescendo pedal)
+   */
+  const wxString &GetDisplaySuffix() const { return m_DisplaySuffix; }
+  void SetDisplaySuffix(const wxString &suffix) { m_DisplaySuffix = suffix; }
   float GetAttenuation() {
     return InterpolateByMidiValue(m_AmpMinimumLevel / 100.0f, 1.0f);
   }
