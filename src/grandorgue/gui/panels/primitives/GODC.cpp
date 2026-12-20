@@ -97,6 +97,14 @@ void GODC::DrawFrame(
   m_DC->DrawRectangle(r.GetX() + r.GetWidth() - w, r.GetY(), w, r.GetHeight());
 }
 
+void GODC::FillRect(const wxRect &rect, const wxColour &color) {
+  const wxRect r = ScaleRect(rect);
+
+  m_DC->SetPen(*wxTRANSPARENT_PEN);
+  m_DC->SetBrush(wxBrush(color));
+  m_DC->DrawRectangle(r);
+}
+
 void GODC::DrawText(
   const wxString &text,
   const wxRect &rect,

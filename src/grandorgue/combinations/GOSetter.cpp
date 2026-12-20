@@ -854,6 +854,13 @@ void GOSetter::Load(GOConfigReader &cfg) {
     m_general[i]->Load(cfg, buffer);
   }
 
+  // Settings of a test build with a centred crescendo pedal (no longer
+  // supported). Read them so that they don't produce unused entry warnings.
+  cfg.ReadBoolean(
+    CMBSetting, wxT("SetterCrescendoRelative"), wxT("Enabled"), false, false);
+  cfg.ReadInteger(
+    CMBSetting, wxT("SetterCrescendoRelative"), wxT("Steps"), 1, 31, false, 10);
+
   m_crescendo.resize(0);
   for (unsigned i = 0; i < N_CRESCENDOS; i++) {
     buffer.Printf(wxT("SetterCrescendo%d"), i);

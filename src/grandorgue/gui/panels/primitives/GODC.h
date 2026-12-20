@@ -36,6 +36,13 @@ public:
    * @param width the width of the frame lines (not scaled)
    */
   void DrawFrame(const wxRect &rect, const wxColour &color, unsigned width);
+
+  /**
+   * Fills a rectangle with a solid color
+   * @param rect the rectangle (not scaled)
+   * @param color the fill color
+   */
+  void FillRect(const wxRect &rect, const wxColour &color);
   void DrawText(
     const wxString &text,
     const wxRect &rect,

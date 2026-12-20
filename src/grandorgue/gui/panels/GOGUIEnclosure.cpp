@@ -7,6 +7,8 @@
 
 #include "GOGUIEnclosure.h"
 
+#include <algorithm>
+
 #include <wx/intl.h>
 
 #include "config/GOConfigReader.h"
@@ -31,7 +33,8 @@ GOGUIEnclosure::GOGUIEnclosure(GOGUIPanel *panel, GOEnclosure *control)
     m_MouseAxisEnd(0),
     m_TileOffsetX(0),
     m_TileOffsetY(0),
-    m_Bitmaps(0) {
+    m_Bitmaps(0),
+    m_IsLevelColumn(false) {
   p_layout->RegisterEnclosure(this);
 }
 
@@ -89,6 +92,7 @@ void GOGUIEnclosure::Init(GOConfigReader &cfg, wxString group) {
 
   m_Font.SetName(m_FontName);
   m_Font.SetPoints(m_FontSize);
+  m_IsLevelColumn = true;
 }
 
 void GOGUIEnclosure::Load(GOConfigReader &cfg, wxString group) {
@@ -107,13 +111,20 @@ void GOGUIEnclosure::Load(GOConfigReader &cfg, wxString group) {
     + cfg.ReadInteger(ODFSetting, group, wxT("EnclosureStyle"), 1, 4, false, 1)
     - 1;
 
+  bool hasOwnBitmaps = false;
+
   for (unsigned i = 1; i <= bitmap_count; i++) {
+    const wxString defaultBitmap
+      = wxString::Format(wxT(GOBitmapPrefix "enclosure%c%02d"), style, i - 1);
     wxString bitmap = cfg.ReadStringTrim(
       ODFSetting,
       group,
       wxString::Format(wxT("Bitmap%03d"), i),
       false,
-      wxString::Format(wxT(GOBitmapPrefix "enclosure%c%02d"), style, i - 1));
+      defaultBitmap);
+
+    if (bitmap != defaultBitmap)
+      hasOwnBitmaps = true;
     wxString mask = cfg.ReadStringTrim(
       ODFSetting,
       group,
@@ -288,6 +299,7 @@ void GOGUIEnclosure::Load(GOConfigReader &cfg, wxString group) {
 
   m_Font.SetName(m_FontName);
   m_Font.SetPoints(m_FontSize);
+  m_IsLevelColumn = !hasOwnBitmaps;
 }
 
 void GOGUIEnclosure::Layout() {
@@ -303,14 +315,71 @@ void GOGUIEnclosure::PrepareDraw(double scale, GOBitmap *background) {
       scale, m_BoundingRect, m_TileOffsetX, m_TileOffsetY, background);
 }
 
-void GOGUIEnclosure::Draw(GODC &dc) {
-  GOBitmap &bmp = m_Bitmaps
-    [((m_Bitmaps.size() - 1) * m_enclosure->GetEnclosureValue())
-     / GOEnclosure::MAX_MIDI_VALUE];
-  dc.DrawBitmap(bmp, m_BoundingRect);
+static unsigned value_to_percent(unsigned value) {
+  return (value * 100 + GOEnclosure::MAX_MIDI_VALUE / 2)
+    / GOEnclosure::MAX_MIDI_VALUE;
+}
 
+void GOGUIEnclosure::DrawLevelColumn(GODC &dc) {
+  const wxRect &b = m_BoundingRect;
+  const unsigned value = m_enclosure->GetEnclosureValue();
+  const int lineH = std::max(9, b.GetHeight() / 5);
+
+  dc.FillRect(b, wxColour(0x18, 0x18, 0x18));
   if (m_TextWidth)
-    dc.DrawText(m_Text, m_TextRect, m_TextColor, m_Font, m_TextWidth, true);
+    dc.DrawText(
+      m_Text,
+      wxRect(b.GetX(), b.GetY() + 1, b.GetWidth(), lineH),
+      m_TextColor,
+      m_Font,
+      m_TextWidth,
+      true);
+  dc.DrawText(
+    wxString::Format(wxT("%u%%"), value_to_percent(value)),
+    wxRect(b.GetX(), b.GetY() + lineH, b.GetWidth(), lineH),
+    wxColour(0xFF, 0xD7, 0x70),
+    m_Font,
+    b.GetWidth(),
+    true);
+
+  const int colW = std::max(8, b.GetWidth() / 3);
+  const int colTop = b.GetY() + 2 * lineH + 2;
+  const int colH = b.GetBottom() - 2 - colTop;
+
+  if (colH > 2) {
+    const wxRect col(b.GetX() + (b.GetWidth() - colW) / 2, colTop, colW, colH);
+    const int fillH = (colH - 2) * value / GOEnclosure::MAX_MIDI_VALUE;
+
+    dc.FillRect(col, wxColour(0x40, 0x40, 0x40));
+    if (fillH > 0)
+      dc.FillRect(
+        wxRect(col.GetX() + 1, col.GetBottom() - fillH, colW - 2, fillH),
+        wxColour(0xE0, 0xA0, 0x30));
+    dc.DrawFrame(col, wxColour(0x90, 0x90, 0x90), 1);
+  }
+}
+
+void GOGUIEnclosure::Draw(GODC &dc) {
+  if (m_IsLevelColumn)
+    DrawLevelColumn(dc);
+  else {
+    GOBitmap &bmp = m_Bitmaps
+      [((m_Bitmaps.size() - 1) * m_enclosure->GetEnclosureValue())
+       / GOEnclosure::MAX_MIDI_VALUE];
+    dc.DrawBitmap(bmp, m_BoundingRect);
+
+    if (m_TextWidth)
+      dc.DrawText(
+        wxString::Format(
+          wxT("%s %u%%"),
+          m_Text,
+          value_to_percent(m_enclosure->GetEnclosureValue())),
+        m_TextRect,
+        m_TextColor,
+        m_Font,
+        m_TextWidth,
+        true);
+  }
 
   GOGUIControl::Draw(dc);
 }
@@ -325,15 +394,19 @@ bool GOGUIEnclosure::HandleMousePress(
     unsigned value;
     if (!m_MouseRect.Contains(x, y))
       return false;
-    y -= m_MouseRect.GetY();
-    if (y <= m_MouseAxisStart && m_MouseAxisStart != 0)
-      value = (127 * y / m_MouseAxisStart);
-    else if (
-      y >= m_MouseAxisEnd && m_MouseRect.GetHeight() - m_MouseAxisEnd != 0)
-      value = (m_MouseRect.GetHeight() - y) * 127
-        / (m_MouseRect.GetHeight() - m_MouseAxisEnd);
-    else
-      value = 127;
+    // linear: the top of the control is fully open, the bottom is closed.
+    // A few pixels at both ends snap to the end values.
+    const int margin = 3;
+    const int top = (m_IsLevelColumn ? m_BoundingRect.GetY() + 15
+                                     : m_MouseRect.GetY())
+      + margin;
+    const int bottom = (m_IsLevelColumn ? m_BoundingRect.GetBottom() - 2
+                                        : m_MouseRect.GetBottom())
+      - margin;
+    const int h = std::max(bottom - top, 1);
+
+    y = std::clamp(y - top, 0, h);
+    value = (unsigned)((h - y) * GOEnclosure::MAX_MIDI_VALUE / h);
 
     if (state.GetControl() == this && state.GetIndex() == value)
       return true;

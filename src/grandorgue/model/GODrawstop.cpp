@@ -171,10 +171,13 @@ void GODrawstop::SetResultState(bool resState) {
 void GODrawstop::Reset() {
   if (!IsReadOnly() && m_GCState >= 0) {
     if (m_GCState == 0) {
-      // Clear all internal states
+      // Clear the manual and combination states only. A stop engaged by a
+      // crescendo in the add mode stays engaged while the crescendo is open,
+      // like on real organs
       for (auto &intState : m_InternalStates)
-        intState.second = false;
-      SetResultState(false);
+        if (!intState.first.StartsWith(wxT("crescendo-")))
+          intState.second = false;
+      SetResultState(CalculateResultState(true));
     } else
       SetButtonState(true);
   }

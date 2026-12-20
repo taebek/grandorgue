@@ -35,6 +35,11 @@ private:
   unsigned m_TileOffsetX;
   unsigned m_TileOffsetY;
   std::vector<GOBitmap> m_Bitmaps;
+  // true if the ODF uses a built-in enclosure style (no own bitmaps): it is
+  // drawn as a flat level column with a percent display above it
+  bool m_IsLevelColumn;
+
+  void DrawLevelColumn(GODC &dc);
 
 public:
   GOGUIEnclosure(GOGUIPanel *panel, GOEnclosure *control);
