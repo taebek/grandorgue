@@ -198,6 +198,7 @@ GOAppWindow::GOAppWindow(
     m_NBaseTools(0),
     p_ExtraToolBar(NULL),
     m_HadEmbeddedView(false),
+    m_HadOrganView(false),
     m_EmbeddedNormalRect(),
     m_StatusTimer(this, ID_STATUS_TIMER),
     m_SamplerUsage(NULL),
@@ -566,6 +567,11 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     p_ExtraToolBar->Realize();
 
   const bool hasContent = HasEmbeddedContent();
+  const bool hasOrganView = p_PanelNotebook && p_PanelNotebook->HasViews();
+  // an organ panel has just appeared beside another tab (e.g. the playlist):
+  // size the window for it as if the window had no tabs before
+  const bool hadSizedContent
+    = m_HadEmbeddedView && (m_HadOrganView || !hasOrganView);
 
   if (!hasContent && m_HadEmbeddedView) {
     // the organ panel has just been removed: remember the window size for
@@ -618,7 +624,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     SetMaxSize(wxSize(bestFrameWidth * 4, frameSize.GetHeight()));
   } else {
     const GOLogicalRect &savedRect = r_config.GetEmbeddedWindowRect();
-    const bool isToRestore = !isToFit && !m_HadEmbeddedView
+    const bool isToRestore = !isToFit && !hadSizedContent
       && savedRect.width && savedRect.height;
 
     if (isToRestore) {
@@ -627,7 +633,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
         wxRect(savedRect.x, savedRect.y, savedRect.width, savedRect.height));
       if (r_config.IsEmbeddedWindowMaximized())
         Maximize(true);
-    } else if (isToFit || !m_HadEmbeddedView) {
+    } else if (isToFit || !hadSizedContent) {
       const wxSize natural = p_PanelNotebook->GetNaturalSize();
       const wxRect area = wxDisplay(this).GetClientArea();
       // leave some room for the window decorations, the menu and the toolbar
@@ -646,6 +652,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
     SetMinClientSize(wxSize(bestClientWidth / 4, extraHeight + 100));
   }
   m_HadEmbeddedView = hasContent;
+  m_HadOrganView = hasOrganView;
   Layout();
 }
 

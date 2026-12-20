@@ -81,6 +81,13 @@ GOGUIPanelView *GOGUIPanelNotebook::GetView(int pageIndex) const {
     : nullptr;
 }
 
+bool GOGUIPanelNotebook::HasViews() const {
+  for (int pageI = 0; pageI < (int)GetPageCount(); pageI++)
+    if (GetView(pageI))
+      return true;
+  return false;
+}
+
 wxSize GOGUIPanelNotebook::GetNaturalSize() const {
   const GOGUIPanelView *pView = GetSelectedView();
   wxSize size(0, 0);
