@@ -2,7 +2,7 @@
  * GrandOrgue - a free pipe organ simulator
  *
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2009-2024 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2009-2026 GrandOrgue contributors (see AUTHORS)
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as
@@ -27,8 +27,13 @@
 
 #define DLG_MAX_VALUE 0x10000
 
-GOProgressDialog::GOProgressDialog()
-  : m_dlg(NULL), m_last(0), m_const(0), m_value(0), m_max(0) {}
+GOProgressDialog::GOProgressDialog(wxWindow *pParent)
+  : p_parent(pParent),
+    m_dlg(NULL),
+    m_last(0),
+    m_const(0),
+    m_value(0),
+    m_max(0) {}
 
 GOProgressDialog::~GOProgressDialog() {
   if (m_dlg)
@@ -43,7 +48,7 @@ void GOProgressDialog::Setup(
     title,
     msg,
     DLG_MAX_VALUE,
-    NULL,
+    p_parent,
     wxPD_CAN_ABORT | wxPD_APP_MODAL | wxPD_ELAPSED_TIME | wxPD_ESTIMATED_TIME
       | wxPD_REMAINING_TIME);
   m_dlg->SetIcon(get_go_icon());
