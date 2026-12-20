@@ -31,9 +31,7 @@ static const wxString WX_TAB_CODE = wxT("Crescendo");
 static const wxString WX_TAB_TITLE = _("Crescendo");
 
 enum {
-  ID_RELATIVE = 200,
-  ID_RELATIVE_STEPS,
-  ID_PEDAL_PROGRAM,
+  ID_PEDAL_PROGRAM = 200,
   ID_EDIT_PROGRAM,
   ID_ADD_MODE,
   ID_STEP_LIST,
@@ -44,9 +42,6 @@ enum {
 };
 
 BEGIN_EVENT_TABLE(GOOrganSettingsCrescendoTab, GOOrganSettingsTab)
-EVT_CHECKBOX(ID_RELATIVE, GOOrganSettingsCrescendoTab::OnRelativeChanged)
-EVT_CHOICE(
-  ID_RELATIVE_STEPS, GOOrganSettingsCrescendoTab::OnRelativeStepsChanged)
 EVT_CHOICE(ID_PEDAL_PROGRAM, GOOrganSettingsCrescendoTab::OnPedalProgramChanged)
 EVT_CHOICE(ID_EDIT_PROGRAM, GOOrganSettingsCrescendoTab::OnEditProgramChanged)
 EVT_CHECKBOX(ID_ADD_MODE, GOOrganSettingsCrescendoTab::OnAddModeChanged)
@@ -97,29 +92,6 @@ GOOrganSettingsCrescendoTab::GOOrganSettingsCrescendoTab(
     programs.Add(program_name(i));
 
   wxBoxSizer *const mainSizer = new wxBoxSizer(wxVERTICAL);
-  wxBoxSizer *const relSizer = new wxBoxSizer(wxHORIZONTAL);
-
-  m_RelativeCheck = new wxCheckBox(
-    this,
-    ID_RELATIVE,
-    _("Centred pedal: up adds stages, down takes them away; any "
-      "registration change returns it to the middle"));
-  relSizer->Add(m_RelativeCheck, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 10);
-  relSizer->Add(
-    new wxStaticText(this, wxID_ANY, _("Steps to each side:")),
-    0,
-    wxALIGN_CENTER_VERTICAL | wxRIGHT,
-    5);
-
-  wxArrayString relSteps;
-
-  for (unsigned i = 1; i <= 15; i++)
-    relSteps.Add(wxString::Format(wxT("%u"), i));
-  m_RelativeStepsChoice = new wxChoice(
-    this, ID_RELATIVE_STEPS, wxDefaultPosition, wxDefaultSize, relSteps);
-  relSizer->Add(m_RelativeStepsChoice, 0, wxALIGN_CENTER_VERTICAL);
-  mainSizer->Add(relSizer, 0, wxALL, 5);
-
   wxFlexGridSizer *const topSizer = new wxFlexGridSizer(2, 5, 5);
 
   topSizer->Add(
@@ -192,8 +164,6 @@ GOOrganSettingsCrescendoTab::GOOrganSettingsCrescendoTab(
 
   FillElementList();
   if (!p_setter) {
-    m_RelativeCheck->Disable();
-    m_RelativeStepsChoice->Disable();
     m_PedalProgramChoice->Disable();
     m_EditProgramChoice->Disable();
     m_AddModeCheck->Disable();
@@ -278,11 +248,6 @@ void GOOrganSettingsCrescendoTab::LoadFromSetter() {
         m_Steps[p][s][i] = pCmb->GetElementState(i) == BOOL3_TRUE;
     }
   }
-  m_IsRelative = p_setter->IsCrescendoRelative();
-  m_RelativeSteps = p_setter->GetCrescendoRelativeSteps();
-  m_RelativeCheck->SetValue(m_IsRelative);
-  m_RelativeStepsChoice->SetSelection(std::clamp(m_RelativeSteps, 1u, 15u) - 1);
-  m_RelativeStepsChoice->Enable(m_IsRelative);
   m_PedalProgram = p_setter->GetSelectedCrescendo();
   m_CurrProgram = m_PedalProgram;
   m_PedalProgramChoice->SetSelection(m_PedalProgram);
@@ -344,17 +309,6 @@ void GOOrganSettingsCrescendoTab::UpdateButtons() {
   m_CopyPrevButton->Enable(p_setter && m_CurrStep > 0);
   m_AddToNextButton->Enable(p_setter && m_CurrStep + 1 < m_StepCount);
   m_ClearButton->Enable(p_setter != nullptr);
-}
-
-void GOOrganSettingsCrescendoTab::OnRelativeChanged(wxCommandEvent &e) {
-  m_IsRelative = m_RelativeCheck->GetValue();
-  m_RelativeStepsChoice->Enable(m_IsRelative);
-  NotifyModified();
-}
-
-void GOOrganSettingsCrescendoTab::OnRelativeStepsChanged(wxCommandEvent &e) {
-  m_RelativeSteps = m_RelativeStepsChoice->GetSelection() + 1;
-  NotifyModified();
 }
 
 void GOOrganSettingsCrescendoTab::OnPedalProgramChanged(wxCommandEvent &e) {
@@ -455,12 +409,7 @@ void GOOrganSettingsCrescendoTab::ApplyChanges() {
     p_setter->SetCrescendoOverrideMode(p, m_IsOverride[p]);
   }
   p_setter->SelectCrescendo(m_PedalProgram);
-  if (m_IsRelative)
-    p_setter->SetCrescendoRelative(true, m_RelativeSteps);
-  else {
-    p_setter->SetCrescendoRelative(false, m_RelativeSteps);
-    p_setter->ReapplyCrescendo();
-  }
+  p_setter->ReapplyCrescendo();
   p_controller->SetOrganModified();
   NotifyModified(false);
 }

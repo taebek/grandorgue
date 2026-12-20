@@ -201,28 +201,6 @@ private:
   GOLabelControl m_NameDisplay;
   GOEnclosure m_CrescendoCtrl;
 
-  /**
-   * The relative (centred) crescendo mode: the pedal rests in the middle,
-   * moving it up adds the next stages of the crescendo program to the current
-   * registration, moving it down takes the loudest drawn stages away. Any
-   * registration change by hand, by a combination or by the sequencer moves
-   * the pedal back to the middle, and the result becomes the new base.
-   */
-  bool m_IsCrescendoRelative = true;
-  // the number of positions at each side of the middle
-  unsigned m_CrescendoRelativeSteps = 10;
-  // the current position: -m_CrescendoRelativeSteps..m_CrescendoRelativeSteps
-  int m_CrescendoRelativePos = 0;
-  // true while the relative crescendo or the re-centering changes something
-  bool m_IsCrescendoRelativeApplying = false;
-  // the organ is loaded and ready for playing
-  bool m_IsCrescendoRelativeReady = false;
-  // states of the general combination elements when the pedal left the middle
-  std::vector<bool> m_CrescendoRelativeBase;
-
-  void ApplyRelativeCrescendo(int newPos);
-  void DisplayCrescendoPos();
-
   // Show the combination file name
   void DisplayCmbFile(const wxString &fileName);
   /** Find yamlFile among the combination file list. Returns the
@@ -356,18 +334,6 @@ public:
    * becomes audible at once
    */
   void ReapplyCrescendo();
-
-  bool IsCrescendoRelative() const { return m_IsCrescendoRelative; }
-  unsigned GetCrescendoRelativeSteps() const {
-    return m_CrescendoRelativeSteps;
-  }
-  /** Switch the centred crescendo mode on/off and set its steps per side */
-  void SetCrescendoRelative(bool isRelative, unsigned steps);
-  /**
-   * Move a centred crescendo pedal back to the middle, keeping the current
-   * registration as the new base. Does nothing in the normal mode.
-   */
-  void RecenterCrescendo();
   bool IsCmbModified() const { return m_state.m_IsModified; }
 
   /**

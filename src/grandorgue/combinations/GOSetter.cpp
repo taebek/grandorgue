@@ -27,7 +27,6 @@
 #include "control/GOGeneralButtonControl.h"
 #include "midi/objects/GOMidiObjectContext.h"
 #include "model/GODivisionalCoupler.h"
-#include "model/GODrawstop.h"
 #include "model/GOManual.h"
 #include "yaml/go-wx-yaml.h"
 
@@ -787,11 +786,6 @@ GOSetter::~GOSetter() {
 }
 
 static const wxString WX_OVERRIDE_MODE = wxT("OverrideMode");
-static const wxString WX_SETTER_CRESCENDO_RELATIVE
-  = wxT("SetterCrescendoRelative");
-static const wxString WX_ENABLED = wxT("Enabled");
-static const wxString WX_STEPS = wxT("Steps");
-static const int CRESCENDO_MIDDLE = 64;
 static const wxString WX_EMPTY_STRING = wxEmptyString;
 
 static wxString crescendo_cmb_state_name(
@@ -819,9 +813,6 @@ void GOSetter::ResetState() {
   m_bank = 0;
   m_crescendopos = 0;
   m_crescendobank = 0;
-  m_IsCrescendoRelativeReady = false;
-  m_CrescendoRelativePos = 0;
-  m_CrescendoRelativeBase.clear();
   m_NumericModeDigitsEntered = -1;
   m_NumericModeAccomulated = 0;
   std::fill(
@@ -872,26 +863,6 @@ void GOSetter::Load(GOConfigReader &cfg) {
 
     m_CrescendoOverrideMode[i] = cfg.ReadBoolean(
       CMBSetting, buffer, WX_OVERRIDE_MODE, false, defaultAddMode);
-  }
-  // the centred crescendo: an ODF may set the defaults, the cmb overrides them
-  {
-    bool odfRelative = cfg.ReadBoolean(
-      ODFSetting, WX_SETTER_CRESCENDO_RELATIVE, WX_ENABLED, false, true);
-    int odfSteps = cfg.ReadInteger(
-      ODFSetting, WX_SETTER_CRESCENDO_RELATIVE, WX_STEPS, 1, 31, false, 10);
-
-    m_IsCrescendoRelative = cfg.ReadBoolean(
-      CMBSetting, WX_SETTER_CRESCENDO_RELATIVE, WX_ENABLED, false, odfRelative);
-    m_CrescendoRelativeSteps = cfg.ReadInteger(
-      CMBSetting,
-      WX_SETTER_CRESCENDO_RELATIVE,
-      WX_STEPS,
-      1,
-      31,
-      false,
-      odfSteps);
-    m_CrescendoRelativePos = 0;
-    m_CrescendoRelativeBase.clear();
   }
   for (uint8_t crescendoIdx = 0; crescendoIdx < N_CRESCENDOS; crescendoIdx++) {
     wxString cmbStateName = GetCrescendoCmbStateName(crescendoIdx);
@@ -1081,10 +1052,6 @@ void GOSetter::Save(GOConfigWriter &cfg) {
       WX_OVERRIDE_MODE,
       m_CrescendoOverrideMode[i]);
   }
-  cfg.WriteBoolean(
-    WX_SETTER_CRESCENDO_RELATIVE, WX_ENABLED, m_IsCrescendoRelative);
-  cfg.WriteInteger(
-    WX_SETTER_CRESCENDO_RELATIVE, WX_STEPS, m_CrescendoRelativeSteps);
   // another objects are saveble themself so they are saved separatelly
 }
 
@@ -1549,16 +1516,8 @@ void GOSetter::PreparePlayback() {
 
   event.SetInt(m_pos);
   wxTheApp->GetTopWindow()->GetEventHandler()->AddPendingEvent(event);
-  m_IsCrescendoRelativeReady = true;
-  if (m_IsCrescendoRelative) {
-    // a pedal value restored before the playback must not change anything
-    m_CrescendoRelativePos = 0;
-    m_CrescendoRelativeBase.clear();
-    m_IsCrescendoRelativeApplying = true;
-    m_CrescendoCtrl.SetEnclosureValue(CRESCENDO_MIDDLE);
-    m_IsCrescendoRelativeApplying = false;
-  }
-  DisplayCrescendoPos();
+  m_CrescendoDisplay.SetContent(
+    wxString::Format(wxT("%d"), m_crescendopos + 1));
   m_BankDisplay.SetContent(wxString::Format(wxT("%c"), m_bank + wxT('A')));
   UpdateTranspose();
   UpdateGain();
@@ -1626,7 +1585,6 @@ void GOSetter::UpdateAllSetsButtonsLight(
 void GOSetter::PushGeneral(
   GOGeneralCombination &cmb, GOButtonControl *pButtonToLight) {
   NotifyCmbPushed(cmb.Push(m_state));
-  RecenterCrescendo();
   if (pButtonToLight || IsCurrentCrescendoOverride()) {
     // Otherwise the crescendo in add mode: not to switch off combination
     // buttons
@@ -1652,7 +1610,6 @@ void GOSetter::ProcessPushDivisional(
         UpdateAllSetsButtonsLight(coupled.first, coupledManualIndex);
     }
   }
-  RecenterCrescendo();
 }
 
 void GOSetter::Next() { SetPosition(m_pos + 1); }
@@ -1786,178 +1743,8 @@ void GOSetter::Crescendo(int newpos, bool force) {
 }
 
 void GOSetter::ControlChanged(GOControl *control) {
-  if (control == &m_CrescendoCtrl) {
-    if (m_IsCrescendoRelativeApplying)
-      return;
-    if (m_IsCrescendoRelative) {
-      const int steps = (int)m_CrescendoRelativeSteps;
-      const int value = m_CrescendoCtrl.GetEnclosureValue() - CRESCENDO_MIDDLE;
-      // 0..127 -> -steps..+steps, the middle (64) is 0
-      int pos = value >= 0 ? (value * steps * 2 + 63) / (2 * 63)
-                           : -((-value * steps * 2 + 64) / (2 * 64));
-
-      ApplyRelativeCrescendo(std::clamp(pos, -steps, steps));
-    } else
-      Crescendo(m_CrescendoCtrl.GetEnclosureValue() * CRESCENDO_STEPS / 128);
-  } else if (
-    m_IsCrescendoRelative && !m_IsCrescendoRelativeApplying
-    && m_CrescendoRelativePos != 0) {
-    // a registration change from outside the crescendo
-    GODrawstop *pDrawstop = dynamic_cast<GODrawstop *>(control);
-
-    if (pDrawstop && !pDrawstop->IsReadOnly())
-      RecenterCrescendo();
-  }
-}
-
-void GOSetter::DisplayCrescendoPos() {
-  wxString suffix;
-
-  if (m_IsCrescendoRelative) {
-    const wxString pos = m_CrescendoRelativePos > 0
-      ? wxString::Format(wxT("+%d"), m_CrescendoRelativePos)
-      : wxString::Format(wxT("%d"), m_CrescendoRelativePos);
-
-    m_CrescendoDisplay.SetContent(pos);
-    suffix = wxT(" ") + pos;
-  } else
-    m_CrescendoDisplay.SetContent(
-      wxString::Format(wxT("%d"), m_crescendopos + 1));
-  if (suffix != m_CrescendoCtrl.GetDisplaySuffix()) {
-    m_CrescendoCtrl.SetDisplaySuffix(suffix);
-    // redraw the pedal on the panels
-    const bool wasApplying = m_IsCrescendoRelativeApplying;
-
-    m_IsCrescendoRelativeApplying = true;
-    m_OrganController->SendControlChanged(&m_CrescendoCtrl);
-    m_IsCrescendoRelativeApplying = wasApplying;
-  }
-}
-
-void GOSetter::SetCrescendoRelative(bool isRelative, unsigned steps) {
-  steps = std::clamp(steps, 1u, CRESCENDO_STEPS - 1u);
-  if (isRelative == m_IsCrescendoRelative && steps == m_CrescendoRelativeSteps)
-    return;
-  RecenterCrescendo();
-  if (!isRelative && m_IsCrescendoRelative) {
-    // the absolute crescendo starts from the closed pedal
-    m_IsCrescendoRelativeApplying = true;
-    m_CrescendoCtrl.SetEnclosureValue(0);
-    m_IsCrescendoRelativeApplying = false;
-    m_crescendopos = 0;
-  } else if (isRelative && !m_IsCrescendoRelative)
-    // release what the absolute crescendo has drawn
-    Crescendo(0, true);
-  m_IsCrescendoRelative = isRelative;
-  m_CrescendoRelativeSteps = steps;
-  if (isRelative) {
-    m_IsCrescendoRelativeApplying = true;
-    m_CrescendoCtrl.SetEnclosureValue(CRESCENDO_MIDDLE);
-    m_IsCrescendoRelativeApplying = false;
-  }
-  DisplayCrescendoPos();
-}
-
-void GOSetter::RecenterCrescendo() {
-  if (!m_IsCrescendoRelative)
-    return;
-  m_CrescendoRelativePos = 0;
-  m_CrescendoRelativeBase.clear();
-  if (m_CrescendoCtrl.GetEnclosureValue() != CRESCENDO_MIDDLE) {
-    m_IsCrescendoRelativeApplying = true;
-    m_CrescendoCtrl.SetEnclosureValue(CRESCENDO_MIDDLE);
-    m_IsCrescendoRelativeApplying = false;
-  }
-  DisplayCrescendoPos();
-}
-
-void GOSetter::ApplyRelativeCrescendo(int newPos) {
-  if (
-    newPos == m_CrescendoRelativePos || m_state.isSetActive
-    || !m_IsCrescendoRelativeReady
-    || m_crescendo.size() < CRESCENDO_STEPS * (m_crescendobank + 1))
-    return;
-
-  GOGeneralCombination *pFirst = m_crescendo[CRESCENDO_STEPS * m_crescendobank];
-  const auto &elements = pFirst->GetElementDefinitions();
-  const unsigned n = elements.size();
-
-  if (m_CrescendoRelativeBase.size() != n) {
-    // the pedal leaves the middle: remember the current registration
-    m_CrescendoRelativeBase.assign(n, false);
-    for (unsigned i = 0; i < n; i++)
-      m_CrescendoRelativeBase[i]
-        = elements[i].control && elements[i].control->GetCombinationState();
-  }
-
-  // the stages: elements grouped by the first step they sound at
-  std::vector<std::vector<unsigned>> stages;
-  std::vector<bool> isInStage(n, false);
-
-  for (unsigned s = 1; s < CRESCENDO_STEPS; s++) {
-    const GOGeneralCombination *pCmb
-      = m_crescendo[CRESCENDO_STEPS * m_crescendobank + s];
-    std::vector<unsigned> stage;
-
-    for (unsigned i = 0; i < n; i++)
-      if (
-        !isInStage[i] && pCmb->GetElementState(i) == BOOL3_TRUE
-        && elements[i].control && elements[i].control->IsControlledByUser()) {
-        isInStage[i] = true;
-        stage.push_back(i);
-      }
-    if (!stage.empty())
-      stages.push_back(stage);
-  }
-
-  std::vector<bool> desired = m_CrescendoRelativeBase;
-
-  if (!stages.empty()) {
-    // a pedal position may cover several stages when there are many of them
-    const unsigned perPos = std::max(
-      1u,
-      (unsigned)((stages.size() + m_CrescendoRelativeSteps - 1)
-                 / m_CrescendoRelativeSteps));
-    unsigned toDo = (unsigned)std::abs(newPos) * perPos;
-
-    if (newPos > 0) {
-      for (unsigned s = 0; s < stages.size() && toDo > 0; s++) {
-        bool isAdding = false;
-
-        for (unsigned i : stages[s])
-          if (!desired[i]) {
-            desired[i] = true;
-            isAdding = true;
-          }
-        if (isAdding)
-          toDo--;
-      }
-    } else if (newPos < 0) {
-      for (unsigned s = stages.size(); s > 0 && toDo > 0; s--) {
-        bool isRemoving = false;
-
-        for (unsigned i : stages[s - 1])
-          if (desired[i]) {
-            desired[i] = false;
-            isRemoving = true;
-          }
-        if (isRemoving)
-          toDo--;
-      }
-    }
-  }
-
-  m_IsCrescendoRelativeApplying = true;
-  for (unsigned i = 0; i < n; i++)
-    if (isInStage[i] && elements[i].control) {
-      GOCombinationElement *pControl = elements[i].control;
-
-      if (pControl->GetCombinationState() != desired[i])
-        pControl->SetCombinationState(desired[i], WX_EMPTY_STRING);
-    }
-  m_IsCrescendoRelativeApplying = false;
-  m_CrescendoRelativePos = newPos;
-  DisplayCrescendoPos();
+  if (control == &m_CrescendoCtrl)
+    Crescendo(m_CrescendoCtrl.GetEnclosureValue() * CRESCENDO_STEPS / 128);
 }
 
 void GOSetter::UpdateTranspose() {

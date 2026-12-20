@@ -310,13 +310,7 @@ void GOGUIEnclosure::Draw(GODC &dc) {
   dc.DrawBitmap(bmp, m_BoundingRect);
 
   if (m_TextWidth)
-    dc.DrawText(
-      m_Text + m_enclosure->GetDisplaySuffix(),
-      m_TextRect,
-      m_TextColor,
-      m_Font,
-      m_TextWidth,
-      true);
+    dc.DrawText(m_Text, m_TextRect, m_TextColor, m_Font, m_TextWidth, true);
 
   GOGUIControl::Draw(dc);
 }
