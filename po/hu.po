@@ -5346,3 +5346,67 @@ msgid ""
 msgstr ""
 "A GrandOrgue egy virtuális sípos orgona lejátszó, amely a HW1-gyel "
 "kompatibilis fájlformátumot támogat."
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Program used by the crescendo pedal:"
+msgstr "A crescendo pedál programja:"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Program to edit:"
+msgstr "Szerkesztett program:"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Add to the registration drawn by hand (otherwise replace it)"
+msgstr "Hozzáadás a kézzel behúzott regisztrációhoz (különben lecseréli)"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Steps:"
+msgstr "Lépések:"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Sounding at the selected step:"
+msgstr "A kijelölt lépésnél szól:"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Copy from the previous step"
+msgstr "Másolás az előző lépésből"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Add to all following steps"
+msgstr "Hozzáadás az összes következő lépéshez"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid "Clear the step"
+msgstr "A lépés törlése"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid ""
+"Step 1 is the closed pedal. Moving the pedal back switches off what the "
+"following steps have switched on."
+msgstr ""
+"Az 1. lépés a zárt pedál. Visszafelé mozgatva a pedál kikapcsolja, amit a "
+"későbbi lépések bekapcsoltak."
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+#, c-format
+msgid "%s (tremulant)"
+msgstr "%s (tremoló)"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+#, c-format
+msgid "%s (coupler)"
+msgstr "%s (kopula)"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+#, c-format
+msgid "Step %u"
+msgstr "%u. lépés"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+msgid " (pedal closed)"
+msgstr " (pedál zárva)"
+
+#: src/grandorgue/gui/dialogs/organ-settings/GOOrganSettingsCrescendoTab.cpp
+#, c-format
+msgid ": %u sounding"
+msgstr ": %u szól"

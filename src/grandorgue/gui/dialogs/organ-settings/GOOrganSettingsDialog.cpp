@@ -13,6 +13,7 @@
 
 #include "model/GOOrganModel.h"
 
+#include "GOOrganSettingsCrescendoTab.h"
 #include "GOOrganSettingsEnclosuresTab.h"
 #include "GOOrganSettingsPipesTab.h"
 
@@ -77,6 +78,8 @@ GOOrganSettingsDialog::GOOrganSettingsDialog(
 
   m_EnclosuresTab = new GOOrganSettingsEnclosuresTab(organModel, this);
   AddTab(m_EnclosuresTab);
+
+  AddTab(new GOOrganSettingsCrescendoTab(organModel, this));
 
   LayoutDialog();
 }
