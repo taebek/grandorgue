@@ -91,8 +91,10 @@ private:
   wxToolBar *p_ExtraToolBar;
   // the hashes of the organs of the favorite organ buttons, in button order
   std::vector<wxString> m_FavoriteOrganHashes;
-  // whether the last layout had an embedded organ panel
+  // whether the last layout had an embedded organ panel or another tab
   bool m_HadEmbeddedView;
+  // whether the last layout had an embedded organ panel
+  bool m_HadOrganView;
   // the size of the window with the embedded organ panel when not maximized
   GOLogicalRect m_EmbeddedNormalRect;
   // refreshes the MIDI player state in the status bar

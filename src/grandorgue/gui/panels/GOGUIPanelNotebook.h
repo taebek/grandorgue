@@ -49,6 +49,8 @@ public:
 
   /** @return the view of the tab, or nullptr if there is no such tab */
   GOGUIPanelView *GetView(int pageIndex) const;
+  /** @return whether any of the tabs is an organ panel */
+  bool HasViews() const;
   /** @return the view of the front tab, or nullptr if there are no tabs */
   GOGUIPanelView *GetSelectedView() const { return GetView(GetSelection()); }
   /** @return the size for showing the front panel at 100% scaling */
