@@ -108,6 +108,7 @@ gui/frames/GOAppWindow.cpp
 gui/frames/GOToolbarIcons.cpp
 gui/frames/GOLogWindow.cpp
 gui/frames/GOMainWindowData.cpp
+gui/frames/GOMidiPlaylistPanel.cpp
 gui/frames/GOStopsWindow.cpp
 gui/panels/primitives/GOBitmap.cpp
 gui/panels/primitives/GODC.cpp

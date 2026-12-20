@@ -194,6 +194,8 @@ GOAppWindow::GOAppWindow(
     m_ToolBar(NULL),
     p_MainSizer(NULL),
     p_PanelNotebook(NULL),
+    p_Playlist(nullptr),
+    p_PlaylistFrame(nullptr),
     m_NBaseTools(0),
     p_ExtraToolBar(NULL),
     m_HadEmbeddedView(false),
@@ -309,6 +311,8 @@ GOAppWindow::GOAppWindow(
   m_audio_menu->AppendSeparator();
   m_audio_menu->Append(
     ID_MIDI_LOAD, _("Load &MIDI\tCtrl+P"), wxEmptyString, wxITEM_NORMAL);
+  m_audio_menu->AppendCheckItem(
+    ID_VIEW_MIDI_PLAYLIST, _("MIDI p&laylist\tCtrl+Shift+P"));
   m_audio_menu->Append(
     ID_MIDI_MONITOR, _("&Log MIDI events"), wxEmptyString, wxITEM_CHECK);
 
@@ -350,6 +354,7 @@ GOAppWindow::GOAppWindow(
   p_ViewMenu->AppendSeparator();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_STATUSBAR, _("&Status bar (MIDI player progress)"));
+  p_ViewMenu->AppendCheckItem(ID_VIEW_MIDI_PLAYLIST, _("MIDI p&laylist"));
 
   wxMenuBar *menu_bar = new wxMenuBar;
   menu_bar->Append(m_file_menu, _("&File"));
@@ -480,6 +485,7 @@ GOAppWindow::GOAppWindow(
   SetAutoLayout(true);
   UpdateOptionalTools();
   ApplyStatusBar();
+  ApplyPlaylist();
 
   UpdateSize();
 
@@ -492,6 +498,13 @@ GOAppWindow::GOAppWindow(
 
 GOAppWindow::~GOAppWindow() {
   m_StatusTimer.Stop();
+  if (p_Playlist) {
+    // it refers to this window
+    if (p_PanelNotebook)
+      p_PanelNotebook->RemoveOtherPage(p_Playlist);
+    delete p_Playlist;
+    p_Playlist = nullptr;
+  }
   m_isMeterReady = false;
   m_listener.SetCallback(NULL);
   r_SoundSystem.SetCloseListener(nullptr);
@@ -543,7 +556,11 @@ bool GOAppWindow::AdjustVolumeControlWithSettings() {
 
 void GOAppWindow::UpdateSize() {
   // fit the toolbar-only window; never shrink an embedded organ panel
-  UpdateLayout(!FindEmbeddedView());
+  UpdateLayout(!HasEmbeddedContent());
+}
+
+bool GOAppWindow::HasEmbeddedContent() const {
+  return p_PanelNotebook && p_PanelNotebook->GetPageCount() > 0;
 }
 
 GOGUIPanelView *GOAppWindow::FindEmbeddedView() const {
@@ -557,9 +574,9 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
   if (p_ExtraToolBar)
     p_ExtraToolBar->Realize();
 
-  GOGUIPanelView *pView = FindEmbeddedView();
+  const bool hasContent = HasEmbeddedContent();
 
-  if (!pView && m_HadEmbeddedView) {
+  if (!hasContent && m_HadEmbeddedView) {
     // the organ panel has just been removed: remember the window size for
     // the next time and leave the maximized state
     SaveEmbeddedWindowState();
@@ -568,11 +585,11 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
   }
   // maximizing makes sense only with the organ panel
   SetWindowStyleFlag(
-    pView ? GetWindowStyleFlag() | wxMAXIMIZE_BOX
+    hasContent ? GetWindowStyleFlag() | wxMAXIMIZE_BOX
           : GetWindowStyleFlag() & ~wxMAXIMIZE_BOX);
 
   if (p_PanelNotebook)
-    p_PanelNotebook->Show(pView != nullptr);
+    p_PanelNotebook->Show(hasContent);
 
   const int extraHeight
     = p_ExtraToolBar ? p_ExtraToolBar->GetBestSize().GetHeight() : 0;
@@ -589,7 +606,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
   SetMinSize(wxDefaultSize);
   SetMaxSize(wxDefaultSize);
 
-  if (!pView) {
+  if (!hasContent) {
     // only the toolbars: the window may be resized horizontally only
     const wxSize client = GetClientSize();
 
@@ -637,7 +654,7 @@ void GOAppWindow::UpdateLayout(bool isToFit) {
       SetClientSize(bestClientWidth, GetClientSize().GetHeight());
     SetMinClientSize(wxSize(bestClientWidth / 4, extraHeight + 100));
   }
-  m_HadEmbeddedView = pView;
+  m_HadEmbeddedView = hasContent;
   Layout();
 }
 
@@ -909,6 +926,10 @@ void GOAppWindow::OnViewOption(wxCommandEvent &event) {
     // the panels take it into account on the next repaint of the keyboards
     r_config.KeyboardInUseHighlightType(KEYBOARD_HIGHLIGHT_BY_MENU_ID.at(id));
     break;
+  case ID_VIEW_MIDI_PLAYLIST:
+    r_config.IsMidiPlaylistShown(!r_config.IsMidiPlaylistShown());
+    ApplyPlaylist();
+    break;
   case ID_VIEW_STATUSBAR:
     r_config.IsStatusBarShown(!r_config.IsStatusBarShown());
     ApplyStatusBar();
@@ -937,7 +958,7 @@ void GOAppWindow::OnViewOption(wxCommandEvent &event) {
     if (pSetting) {
       (*pSetting)(!(*pSetting)());
       UpdateOptionalTools();
-      if (FindEmbeddedView()) {
+      if (HasEmbeddedContent()) {
         // keep the size of the organ panel: grow or shrink the window
         const int newExtraHeight
           = p_ExtraToolBar ? p_ExtraToolBar->GetBestSize().GetHeight() : 0;
@@ -985,6 +1006,9 @@ void GOAppWindow::OnUpdateViewOption(wxUpdateUIEvent &event) {
     break;
   case ID_VIEW_STATUSBAR:
     event.Check(r_config.IsStatusBarShown());
+    break;
+  case ID_VIEW_MIDI_PLAYLIST:
+    event.Check(r_config.IsMidiPlaylistShown());
     break;
   }
 }
@@ -1086,7 +1110,7 @@ void GOAppWindow::SetPosSize(const GOLogicalRect &lRect) {
   // below are already the ones with the panel
   UpdateLayout(false);
 
-  const bool isEmbedded = FindEmbeddedView();
+  const bool isEmbedded = HasEmbeddedContent();
 
   // With an embedded organ panel, the size stored when the panel was last
   // shown is used (UpdateLayout has applied it), not the organ's one
@@ -1346,7 +1370,9 @@ void GOAppWindow::OnPanelDocking(wxCommandEvent &event) {
       mp_organ->DockOpenPanels();
       UpdatePanelMenu();
       UpdateLayout(false);
-    } else
+    } else if (p_Playlist && p_PanelNotebook->GetCurrentPage() == p_Playlist)
+      TogglePlaylistDocking();
+    else
       UndockPanel(mp_organ->FindPanel(FindEmbeddedView()), true);
   }
 }
@@ -1365,6 +1391,13 @@ void GOAppWindow::UndockPanel(int panelId, bool isToReopen) {
 }
 
 void GOAppWindow::OnPanelTabClose(wxAuiNotebookEvent &event) {
+  if (
+    p_Playlist
+    && p_PanelNotebook->GetPage(event.GetSelection()) == p_Playlist) {
+    event.Veto();
+    CallAfter([this]() { HidePlaylist(); });
+    return;
+  }
   const int panelId = mp_organ
     ? mp_organ->FindPanel(p_PanelNotebook->GetView(event.GetSelection()))
     : -1;
@@ -1376,6 +1409,24 @@ void GOAppWindow::OnPanelTabClose(wxAuiNotebookEvent &event) {
 }
 
 void GOAppWindow::OnPanelTabMenu(wxAuiNotebookEvent &event) {
+  if (
+    p_Playlist
+    && p_PanelNotebook->GetPage(event.GetSelection()) == p_Playlist) {
+    CallAfter([this]() {
+      wxMenu menu;
+
+      menu.Append(ID_PANEL_TAB_DETACH, _("Open in its &own window"));
+      menu.Append(ID_PANEL_TAB_CLOSE, _("&Close"));
+
+      const int id = GetPopupMenuSelectionFromUser(menu);
+
+      if (id == ID_PANEL_TAB_DETACH)
+        TogglePlaylistDocking();
+      else if (id == ID_PANEL_TAB_CLOSE)
+        HidePlaylist();
+    });
+    return;
+  }
   const int panelId = mp_organ
     ? mp_organ->FindPanel(p_PanelNotebook->GetView(event.GetSelection()))
     : -1;
@@ -1867,25 +1918,120 @@ void GOAppWindow::OnMidiLoad(wxCommandEvent &WXUNUSED(event)) {
     wxEmptyString,
     _("MID files (*.mid)|*.mid"),
     wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-  if (dlg.ShowModal() == wxID_OK) {
-    if (p_OrganController)
-      // asks the user which MIDI channel mapping to use, only called by
-      // GOOrganController/GOMidiPlayer when the loaded file actually needs
-      // one chosen; this is the only place allowed to own the GUI dialog
-      p_OrganController->LoadMIDIFile(
-        dlg.GetPath(),
-        [this](
-          bool isMidiInputNumberMappingUsable,
-          GOConfig::MidiFileChannelMapping defaultMapping)
-          -> std::optional<GOConfig::MidiFileChannelMapping> {
-          GOMidiChannelMappingDialog chooserDlg(
-            this, r_config, isMidiInputNumberMappingUsable, defaultMapping);
+  if (dlg.ShowModal() == wxID_OK)
+    LoadMidiFile(dlg.GetPath());
+}
 
-          return chooserDlg.ShowModal() == wxID_OK
-            ? std::optional(chooserDlg.GetSelectedMapping())
-            : std::nullopt;
-        });
+void GOAppWindow::LoadMidiFile(const wxString &path) {
+  if (p_OrganController)
+    // asks the user which MIDI channel mapping to use, only called by
+    // GOOrganController/GOMidiPlayer when the loaded file actually needs
+    // one chosen; this is the only place allowed to own the GUI dialog
+    p_OrganController->LoadMIDIFile(
+      path,
+      [this](
+        bool isMidiInputNumberMappingUsable,
+        GOConfig::MidiFileChannelMapping defaultMapping)
+        -> std::optional<GOConfig::MidiFileChannelMapping> {
+        GOMidiChannelMappingDialog chooserDlg(
+          this, r_config, isMidiInputNumberMappingUsable, defaultMapping);
+
+        return chooserDlg.ShowModal() == wxID_OK
+          ? std::optional(chooserDlg.GetSelectedMapping())
+          : std::nullopt;
+      });
+}
+
+GOMidiPlayer *GOAppWindow::GetPlaylistPlayer() const {
+  return p_OrganController ? p_OrganController->GetMidiPlayer() : nullptr;
+}
+
+bool GOAppWindow::LoadPlaylistMidiFile(const wxString &path) {
+  LoadMidiFile(path);
+
+  GOMidiPlayer *pPlayer = GetPlaylistPlayer();
+
+  return pPlayer && pPlayer->IsLoaded() && pPlayer->GetFileName() == path;
+}
+
+bool GOAppWindow::IsPlaylistDocked() const {
+  return r_config.IsMidiPlaylistDocked();
+}
+
+void GOAppWindow::TogglePlaylistDocking() {
+  r_config.IsMidiPlaylistDocked(!r_config.IsMidiPlaylistDocked());
+  r_config.Flush();
+  // may be called from an event handler of the playlist being moved
+  CallAfter([this]() { ApplyPlaylist(); });
+}
+
+void GOAppWindow::HidePlaylist() {
+  r_config.IsMidiPlaylistShown(false);
+  r_config.Flush();
+  ApplyPlaylist();
+}
+
+void GOAppWindow::ApplyPlaylist() {
+  const bool isShown = r_config.IsMidiPlaylistShown();
+  const bool isDocked = r_config.IsMidiPlaylistDocked();
+
+  if (isShown && !p_Playlist)
+    p_Playlist = new GOMidiPlaylistPanel(p_PanelNotebook, r_config, *this);
+  if (!p_Playlist)
+    return;
+
+  const bool wasDocked = p_PanelNotebook->HasPage(p_Playlist);
+
+  if (wasDocked && !(isShown && isDocked))
+    p_PanelNotebook->RemoveOtherPage(p_Playlist);
+  if (isShown && isDocked) {
+    if (p_PlaylistFrame) {
+      if (p_Playlist->GetParent() == p_PlaylistFrame)
+        p_PlaylistFrame->GetSizer()->Detach(p_Playlist);
+      p_PlaylistFrame->Hide();
+    }
+    if (!wasDocked) {
+      if (p_Playlist->GetParent() != p_PanelNotebook)
+        p_Playlist->Reparent(p_PanelNotebook);
+      p_PanelNotebook->AddOtherPage(p_Playlist, _("MIDI playlist"), true);
+    } else
+      p_PanelNotebook->SetSelection(p_PanelNotebook->GetPageIndex(p_Playlist));
+  } else if (isShown) {
+    if (!p_PlaylistFrame) {
+      p_PlaylistFrame = new wxFrame(
+        this,
+        wxID_ANY,
+        _("MIDI playlist"),
+        wxDefaultPosition,
+        wxDefaultSize,
+        wxDEFAULT_FRAME_STYLE | wxFRAME_FLOAT_ON_PARENT);
+      p_PlaylistFrame->SetIcon(get_go_icon());
+      p_PlaylistFrame->SetSizer(new wxBoxSizer(wxVERTICAL));
+      p_PlaylistFrame->Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &event) {
+        if (event.CanVeto()) {
+          // only hide: the playlist may be shown again
+          event.Veto();
+          HidePlaylist();
+        } else
+          event.Skip();
+      });
+    }
+    if (p_Playlist->GetParent() != p_PlaylistFrame) {
+      p_Playlist->Reparent(p_PlaylistFrame);
+      p_PlaylistFrame->GetSizer()->Add(p_Playlist, 1, wxEXPAND);
+      p_PlaylistFrame->SetClientSize(p_Playlist->GetBestSize());
+    }
+    p_Playlist->Show();
+    p_PlaylistFrame->Layout();
+    p_PlaylistFrame->Show();
+    p_PlaylistFrame->Raise();
+  } else {
+    if (p_PlaylistFrame)
+      p_PlaylistFrame->Hide();
+    p_Playlist->Hide();
   }
+  p_Playlist->UpdateDockButton();
+  UpdateLayout(false);
 }
 
 void GOAppWindow::OnAudioMemset(wxCommandEvent &WXUNUSED(event)) {

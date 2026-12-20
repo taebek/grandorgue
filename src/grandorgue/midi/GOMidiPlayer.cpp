@@ -69,7 +69,8 @@ GOMidiPlayer::GOMidiPlayer(GOOrganController *organController)
     m_PlayingSeconds(0),
     m_Speed(1),
     m_IsPlaying(false),
-    m_Pause(false) {
+    m_Pause(false),
+    m_IsFinished(false) {
   CreateButtons(*organController, BUTTON_DEFS);
   m_DeviceID = r_MidiMap.EnsureLogicalName(_("GrandOrgue MIDI Player"));
   ResetUI();
@@ -132,6 +133,7 @@ void GOMidiPlayer::LoadFile(
   StopPlaying();
   m_content.Clear();
   m_FileName = wxEmptyString;
+  m_IsFinished = false;
 
   GOMidiFileReader reader(r_MidiMap);
 
@@ -182,6 +184,7 @@ void GOMidiPlayer::Play() {
   m_PlayingSeconds = 0;
   m_IsPlaying = IsLoaded();
   m_Pause = false;
+  m_IsFinished = false;
   if (m_IsPlaying) {
     m_buttons[ID_MIDI_PLAYER_PLAY]->Display(true);
     UpdateDisplay();
@@ -278,6 +281,7 @@ void GOMidiPlayer::HandleTimer() {
     GOMidiEvent e = m_content.GetCurrentEvent();
     if (e.GetTime() * m_Speed + m_Start <= now) {
       if (!m_content.Next()) {
+        m_IsFinished = true;
         StopPlaying();
         return;
       }

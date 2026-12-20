@@ -5570,3 +5570,139 @@ msgstr " (pedál zárva)"
 #, c-format
 msgid ": %u sounding"
 msgstr ": %u szól"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "MIDI p&laylist\tCtrl+Shift+P"
+msgstr "MIDI le&játszólista\tCtrl+Shift+P"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "MIDI p&laylist"
+msgstr "MIDI le&játszólista"
+
+#: src/grandorgue/gui/frames/GOAppWindow.cpp
+msgid "MIDI playlist"
+msgstr "MIDI lejátszólista"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "MIDI file"
+msgstr "MIDI fájl"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Folder"
+msgstr "Mappa"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Add..."
+msgstr "&Hozzáadás..."
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Remove"
+msgstr "&Eltávolítás"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Move &up"
+msgstr "&Fel"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Move &down"
+msgstr "&Le"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Open list..."
+msgstr "Lista &megnyitása..."
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Save list..."
+msgstr "Lista men&tése..."
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Previous"
+msgstr "&Előző"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "P&lay"
+msgstr "&Lejátszás"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Pa&use"
+msgstr "&Szünet"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "S&top"
+msgstr "&Állj"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "&Next"
+msgstr "&Következő"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Play the next &file"
+msgstr "&Folytatás a következővel"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "R&epeat the list"
+msgstr "Lista &ismétlése"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Load an organ to play the playlist"
+msgstr "A lejátszáshoz tölts be egy orgonát"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "%s %d/%u: %s   %s / %s"
+msgstr "%s %d/%u: %s   %s / %s"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Add MIDI files with the Add button or by dropping them here"
+msgstr "MIDI fájlokat a Hozzáadás gombbal vagy ide húzással vehetsz fel"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "%u MIDI files"
+msgstr "%u MIDI fájl"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Open in its own &window"
+msgstr "Megnyitás külön &ablakban"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Dock in the &main window"
+msgstr "Dokkolás a &főablakba"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Add MIDI files to the playlist"
+msgstr "MIDI fájlok hozzáadása a lejátszólistához"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "MIDI files (*.mid;*.midi)|*.mid;*.midi|Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8"
+msgstr "MIDI fájlok (*.mid;*.midi)|*.mid;*.midi|Lejátszólisták (*.m3u;*.m3u8)|*.m3u;*.m3u8"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Remove all files from the playlist?"
+msgstr "Törlöd az összes fájlt a lejátszólistáról?"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Open a playlist"
+msgstr "Lejátszólista megnyitása"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8"
+msgstr "Lejátszólisták (*.m3u;*.m3u8)|*.m3u;*.m3u8"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "There are no MIDI files in %s"
+msgstr "Nincs MIDI fájl ebben: %s"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Save the playlist"
+msgstr "Lejátszólista mentése"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "playlist.m3u8"
+msgstr "lejatszolista.m3u8"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Playlists (*.m3u8)|*.m3u8"
+msgstr "Lejátszólisták (*.m3u8)|*.m3u8"
+
+#: src/grandorgue/gui/frames/GOMidiPlaylistPanel.cpp
+msgid "Failed to write %s"
+msgstr "Nem sikerült írni: %s"

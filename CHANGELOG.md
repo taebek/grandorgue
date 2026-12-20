@@ -1,3 +1,4 @@
+- Added a MIDI playlist that can be docked as a tab of the main window or shown in its own window: MIDI files can be added (also by dropping), reordered, played one after the other, saved and opened as .m3u8 (Audio/MIDI menu)
 - Added docking of any organ panels as tabs in the main window (Panel menu), and the ability to place the main panel into a submenu of the Panel menu with the ODF keys Name and Group of the Panel000 section
 - Added highlighting of the keyboards being played on the organ panels with a green or a white frame (View menu)
 - Added an option for showing the main organ panel inside the main window (View menu)

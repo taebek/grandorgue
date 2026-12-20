@@ -14,6 +14,7 @@
 #include <wx/frame.h>
 #include <wx/timer.h>
 
+#include "gui/frames/GOMidiPlaylistPanel.h"
 #include "gui/size/GOResizable.h"
 #include "help/GOHelpRequestor.h"
 #include "midi/GOMidiListener.h"
@@ -50,7 +51,8 @@ class GOAppWindow : public wxFrame,
                     public GOResizable,
                     protected GOMidiCallback,
                     private GOModificationListener,
-                    private GOSoundCloseListener {
+                    private GOSoundCloseListener,
+                    private GOMidiPlaylistHost {
 private:
   GOGuiApp &r_app;
   GOConfig &r_config;
@@ -78,6 +80,11 @@ private:
   wxBoxSizer *p_MainSizer;
   // the tabs of the embedded organ panels. Hidden if there are no ones
   GOGUIPanelNotebook *p_PanelNotebook;
+  // the MIDI playlist, created when it is shown first. Either a tab of
+  // p_PanelNotebook or the content of p_PlaylistFrame
+  GOMidiPlaylistPanel *p_Playlist;
+  // the own window of the MIDI playlist when it is not docked
+  wxFrame *p_PlaylistFrame;
   // the number of the tools of the main toolbar without the optional ones
   unsigned m_NBaseTools;
   // optional second toolbar row with the favorite organ buttons
@@ -133,6 +140,27 @@ private:
   /** @return the front one of the organ panel views embedded in the main
    * window, or nullptr */
   GOGUIPanelView *FindEmbeddedView() const;
+  /** @return whether there are tabs (organ panels or others) in the main
+   * window */
+  bool HasEmbeddedContent() const;
+  /**
+   * Shows, hides, docks or undocks the MIDI playlist according to the
+   * settings
+   */
+  void ApplyPlaylist();
+  /** Hides the MIDI playlist and remembers it in the settings */
+  void HidePlaylist();
+  /**
+   * Loads a MIDI file into the MIDI player of the organ. May ask for the MIDI
+   * channel mapping
+   */
+  void LoadMidiFile(const wxString &path);
+
+  // GOMidiPlaylistHost
+  GOMidiPlayer *GetPlaylistPlayer() const override;
+  bool LoadPlaylistMidiFile(const wxString &path) override;
+  bool IsPlaylistDocked() const override;
+  void TogglePlaylistDocking() override;
   /**
    * Shows the tabs of the embedded organ panels (if any) and adjusts the size limits of the main window.
    * @param isToFit resize the window to the natural size of its content
