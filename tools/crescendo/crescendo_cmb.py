@@ -9,6 +9,8 @@ Hasznalat:
 - Ha letezik, biztonsagi mentest keszit (.bak-<idobelyeg>), kicsereli a megadott
   crescendo bank(ok) szakaszait, es torli az ODFHash bejegyzest, hogy a modositott
   ODF betoltesekor ne jojjon fel az "eltero ODF" kerdes (a GO mentesnel visszairja).
+  A tomoritett (gzip) .cmb-t is kezeli; az eredmenyt tomoritetlenul irja, azt is
+  beolvassa a GrandOrgue.
 
 spec.json:
 {
@@ -25,13 +27,15 @@ a pedal visszafele is mukodik. Az 1. lepes (pedal zarva) mindent kikapcsol, a
 2..32. lepesek kozott a stage-ek egyenletesen oszlanak el. "override": false =
 hozzaado mod: a kezzel behuzott regisztereket a crescendo nem bantja.
 """
-import argparse, datetime, json, os, re, shutil, sys
+import argparse, datetime, gzip, json, os, re, shutil, sys
 
 STEPS = 32
 
 
 def read_text(path):
     data = open(path, 'rb').read()
+    if data[:2] == b'\x1f\x8b':  # a GrandOrgue tomoritve menti a .cmb-t
+        data = gzip.decompress(data)
     if data.startswith(b'\xef\xbb\xbf'):
         return data[3:].decode('utf-8')
     try:
