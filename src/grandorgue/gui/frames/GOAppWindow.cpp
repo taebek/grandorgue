@@ -666,9 +666,11 @@ wxToolBar *GOAppWindow::CreateFavoritesToolBar() {
   for (const GOOrgan *pOrgan : r_config.GetOrganList()) {
     const wxString hash = pOrgan->GetOrganHash();
 
+    // an organ whose files are missing (e.g. the demo organ of an old
+    // installation folder) is not shown
     if (
       m_FavoriteOrganHashes.size() < nMaxButtons
-      && !IsOrganHiddenOnToolbar(hash)) {
+      && !IsOrganHiddenOnToolbar(hash) && pOrgan->IsUsable(r_config)) {
       wxString label = pOrgan->GetChurchName();
 
       if (label.IsEmpty())
@@ -695,17 +697,18 @@ wxToolBar *GOAppWindow::CreateFavoritesToolBar() {
 
 void GOAppWindow::CustomizeFavoritesToolBar() {
   const ptr_vector<GOOrgan> &organs = r_config.GetOrganList();
+  // the organs that may be shown on the toolbar: their files exist
+  std::vector<const GOOrgan *> usableOrgans;
   wxArrayString titles;
   wxArrayInt selections;
 
-  for (unsigned nOrgans = organs.size(), organI = 0; organI < nOrgans;
-       organI++) {
-    const GOOrgan &organ = *organs[organI];
-
-    titles.Add(organ.GetUITitle());
-    if (!IsOrganHiddenOnToolbar(organ.GetOrganHash()))
-      selections.Add(organI);
-  }
+  for (const GOOrgan *pOrgan : organs)
+    if (pOrgan->IsUsable(r_config)) {
+      if (!IsOrganHiddenOnToolbar(pOrgan->GetOrganHash()))
+        selections.Add(usableOrgans.size());
+      titles.Add(pOrgan->GetUITitle());
+      usableOrgans.push_back(pOrgan);
+    }
 
   wxMultiChoiceDialog dlg(
     this,
@@ -718,12 +721,12 @@ void GOAppWindow::CustomizeFavoritesToolBar() {
     const wxArrayInt shown = dlg.GetSelections();
     wxString hiddenHashes;
 
-    for (unsigned nOrgans = organs.size(), organI = 0; organI < nOrgans;
+    for (unsigned nOrgans = usableOrgans.size(), organI = 0; organI < nOrgans;
          organI++)
       if (shown.Index(organI) == wxNOT_FOUND) {
         if (!hiddenHashes.IsEmpty())
           hiddenHashes += wxT(" ");
-        hiddenHashes += organs[organI]->GetOrganHash();
+        hiddenHashes += usableOrgans[organI]->GetOrganHash();
       }
     r_config.ToolbarHiddenOrgans(hiddenHashes);
     UpdateOptionalTools();
