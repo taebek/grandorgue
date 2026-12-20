@@ -82,6 +82,9 @@ static const ShortcutEntry s_shortcuts[] = {
   {wxACCEL_CTRL, 'P', ID_MIDI_LOAD},
 };
 
+// how long after loading an organ the main window is activated
+static constexpr int RAISE_DELAY_MS = 300;
+
 BEGIN_EVENT_TABLE(GOAppWindow, wxFrame)
 EVT_MSGBOX(GOAppWindow::OnMsgBox)
 EVT_RENAMEFILE(GOAppWindow::OnRenameFile)
@@ -194,6 +197,7 @@ GOAppWindow::GOAppWindow(
     m_HadEmbeddedView(false),
     m_EmbeddedNormalRect(),
     m_StatusTimer(this, ID_STATUS_TIMER),
+    m_RaiseTimer(),
     m_SamplerUsage(NULL),
     m_VolumeControl(NULL),
     m_VolumeGauge(),
@@ -213,6 +217,7 @@ GOAppWindow::GOAppWindow(
     m_AfterSettingsEventId(0),
     p_AfterSettingsEventOrgan(NULL) {
   r_SoundSystem.SetCloseListener(this);
+  m_RaiseTimer.Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Raise(); });
   SetIcon(get_go_icon());
 
   wxArrayString choices;
@@ -1247,9 +1252,7 @@ bool GOAppWindow::CloseOrgan(bool isForce) {
 
 void GOAppWindow::LoadOrgan(const GOOrgan &organ, const wxString &cmb) {
   if (mp_organ) {
-    // the main window must be activated again when the dialog is closed,
-    // because no other window of GrandOrgue may be open (embedded panel)
-    GOProgressDialog dlg(this);
+    GOProgressDialog dlg;
 
     /*
      * GOGuiOrgan::LoadOrgan() destroys the current controller before it builds
@@ -1267,6 +1270,17 @@ void GOAppWindow::LoadOrgan(const GOOrgan &organ, const wxString &cmb) {
       pOldController->StopOrgan(r_SoundSystem);
 
     p_OrganController = mp_organ->LoadOrgan(organ, cmb, m_IsGuiOnly, dlg);
+    if (FindEmbeddedView())
+      /*
+       * The progress dialog has no parent, so when it is closed, Windows
+       * activates the next enabled top-level window. With the panel embedded,
+       * there may be no other window of GrandOrgue, so another application
+       * would come to front. The native dialog is closed asynchronously, so
+       * the main window is activated a bit later. Making the main window the
+       * parent of the dialog is not an option: the native dialog may leave
+       * its parent disabled.
+       */
+      m_RaiseTimer.StartOnce(RAISE_DELAY_MS);
     OnIsModifiedChanged(false);
 
     if (p_OrganController)
