@@ -778,6 +778,38 @@ void GOAppWindow::UpdateTemperamentMenu() {
   if (p_OrganController)
     temperament = p_OrganController->GetTemperament();
 
+  GOTemperamentList &temperaments = r_config.GetTemperaments();
+  const unsigned nItems = std::min(
+    temperaments.GetTemperamentCount(),
+    (unsigned)(ID_TEMPERAMENT_LAST - ID_TEMPERAMENT_0));
+  wxString key;
+
+  for (unsigned i = 0; i < nItems; i++) {
+    const GOTemperament &t = temperaments.GetTemperament(i);
+
+    key << t.GetGroupTitle() << wxT('\t') << t.GetTitle() << wxT('\n');
+  }
+  if (key == m_TemperamentMenuKey) {
+    /*
+     * The list of the temperaments is the same: only update the items.
+     * Rebuilding the menu on each opening made the menu bar flicker on
+     * Windows, because each added or removed item redraws the menu bar
+     */
+    for (unsigned i = 0; i < nItems; i++) {
+      wxMenuItem *e = m_temperament_menu->FindItem(ID_TEMPERAMENT_0 + i);
+      const bool isEnabled = p_OrganController;
+      const bool isChecked
+        = temperaments.GetTemperament(i).GetName() == temperament;
+
+      if (e && e->IsEnabled() != isEnabled)
+        e->Enable(isEnabled);
+      if (e && e->IsChecked() != isChecked)
+        e->Check(isChecked);
+    }
+    return;
+  }
+  m_TemperamentMenuKey = key;
+
   while (m_temperament_menu->GetMenuItemCount() > 0)
     m_temperament_menu->Destroy(m_temperament_menu->FindItemByPosition(
       m_temperament_menu->GetMenuItemCount() - 1));

@@ -59,6 +59,8 @@ private:
   wxMenu *m_favorites_menu;
   wxMenu *m_recent_menu;
   wxMenu *m_temperament_menu;
+  // the groups and the titles of the temperaments in m_temperament_menu
+  wxString m_TemperamentMenuKey;
 
   std::unique_ptr<GOGuiOrgan> mp_organ;
   GOOrganController *p_OrganController;
