@@ -1247,7 +1247,9 @@ bool GOAppWindow::CloseOrgan(bool isForce) {
 
 void GOAppWindow::LoadOrgan(const GOOrgan &organ, const wxString &cmb) {
   if (mp_organ) {
-    GOProgressDialog dlg;
+    // the main window must be activated again when the dialog is closed,
+    // because no other window of GrandOrgue may be open (embedded panel)
+    GOProgressDialog dlg(this);
 
     /*
      * GOGuiOrgan::LoadOrgan() destroys the current controller before it builds

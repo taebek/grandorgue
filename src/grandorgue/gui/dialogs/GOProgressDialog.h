@@ -27,9 +27,11 @@
 #include "loader/GOProgressMonitor.h"
 
 class wxProgressDialog;
+class wxWindow;
 
 class GOProgressDialog : public GOProgressMonitor {
 private:
+  wxWindow *p_parent;
   wxProgressDialog *m_dlg;
   long m_last;
   long m_const;
@@ -37,7 +39,11 @@ private:
   long m_max;
 
 public:
-  GOProgressDialog();
+  /**
+   * @param pParent the window that is activated when the dialog is closed.
+   *   Without it, Windows may bring another application to front
+   */
+  explicit GOProgressDialog(wxWindow *pParent = nullptr);
   ~GOProgressDialog();
 
   void Setup(
