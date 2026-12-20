@@ -1429,8 +1429,8 @@ void GOSetter::ButtonStateChanged(int id, bool newState) {
 
     m_CrescendoOverrideMode[m_crescendobank] = newState;
     for (unsigned i = 0; i < CRESCENDO_STEPS; i++)
-      m_crescendo[N_CRESCENDOS * m_crescendobank + i]->SetCombinationStateName(
-        cmbStateName);
+      m_crescendo[CRESCENDO_STEPS * m_crescendobank + i]
+        ->SetCombinationStateName(cmbStateName);
     m_buttons[ID_SETTER_CRESCENDO_OVERRIDE]->Display(newState);
     break;
   }
@@ -1681,7 +1681,8 @@ void GOSetter::Crescendo(int newpos, bool force) {
     const unsigned newIdx = oldIdx + 1;
 
     ++m_crescendopos;
-    changed = changed || m_crescendo[newIdx]->Push(m_state);
+    // Push every step even when an earlier one has already changed something
+    changed = m_crescendo[newIdx]->Push(m_state) || changed;
   }
 
   while (pos < m_crescendopos) {
@@ -1689,7 +1690,8 @@ void GOSetter::Crescendo(int newpos, bool force) {
 
     const unsigned newIdx = m_crescendopos + m_crescendobank * CRESCENDO_STEPS;
 
-    changed = changed || m_crescendo[newIdx]->Push(m_state);
+    // Push every step even when an earlier one has already changed something
+    changed = m_crescendo[newIdx]->Push(m_state) || changed;
   }
   // switch combination buttons off in the crescendo override mode
   if (changed && !crescendoAddMode)
