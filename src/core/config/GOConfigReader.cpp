@@ -241,47 +241,27 @@ GOLogicalColour GOConfigReader::ReadColor(
   return ReadColor(type, group, key, required, wxT("BLACK"));
 }
 
+static bool parse_hex_digit(wxChar c, unsigned &result) {
+  if (wxT('0') <= c && c <= wxT('9'))
+    result = result * 16 + (c - wxT('0'));
+  else if (wxT('A') <= c && c <= wxT('F'))
+    result = result * 16 + (c - wxT('A')) + 10;
+  else if (wxT('a') <= c && c <= wxT('f'))
+    result = result * 16 + (c - wxT('a')) + 10;
+  else
+    return false;
+  return true;
+}
+
 bool parseColor(GOLogicalColour &result, wxString value) {
   if (value.length() == 7 && value[0] == wxT('#')) {
     unsigned r = 0, g = 0, b = 0;
 
-    if (wxT('0') <= value[1] && value[1] <= wxT('9'))
-      r = r * 10 + (value[1] - wxT('0'));
-    else if (wxT('A') <= value[1] && value[1] <= wxT('F'))
-      r = r * 10 + (value[1] - wxT('A')) + 10;
-    else
-      return false;
-    if (wxT('0') <= value[2] && value[2] <= wxT('9'))
-      r = r * 10 + (value[2] - wxT('0'));
-    else if (wxT('A') <= value[2] && value[2] <= wxT('F'))
-      r = r * 10 + (value[2] - wxT('A')) + 10;
-    else
-      return false;
-
-    if (wxT('0') <= value[3] && value[3] <= wxT('9'))
-      g = g * 10 + (value[3] - wxT('0'));
-    else if (wxT('A') <= value[3] && value[3] <= wxT('F'))
-      g = g * 10 + (value[3] - wxT('A')) + 10;
-    else
-      return false;
-    if (wxT('0') <= value[4] && value[4] <= wxT('9'))
-      g = g * 10 + (value[4] - wxT('0'));
-    else if (wxT('A') <= value[4] && value[4] <= wxT('F'))
-      g = g * 10 + (value[4] - wxT('A')) + 10;
-    else
-      return false;
-
-    if (wxT('0') <= value[5] && value[5] <= wxT('9'))
-      b = b * 10 + (value[5] - wxT('0'));
-    else if (wxT('A') <= value[5] && value[5] <= wxT('F'))
-      b = b * 10 + (value[5] - wxT('A')) + 10;
-    else
-      return false;
-    if (wxT('0') <= value[6] && value[6] <= wxT('9'))
-      b = b * 10 + (value[6] - wxT('0'));
-    else if (wxT('A') <= value[6] && value[6] <= wxT('F'))
-      b = b * 10 + (value[6] - wxT('A')) + 10;
-    else
+    // #RRGGBB: each component is two hexadecimal digits
+    if (
+      !parse_hex_digit(value[1], r) || !parse_hex_digit(value[2], r)
+      || !parse_hex_digit(value[3], g) || !parse_hex_digit(value[4], g)
+      || !parse_hex_digit(value[5], b) || !parse_hex_digit(value[6], b))
       return false;
 
     result.m_red = r;

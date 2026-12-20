@@ -320,10 +320,23 @@ static unsigned value_to_percent(unsigned value) {
     / GOEnclosure::MAX_MIDI_VALUE;
 }
 
+int GOGUIEnclosure::GetLevelLineHeight() const {
+  return std::max(9, m_BoundingRect.GetHeight() / 5);
+}
+
+wxRect GOGUIEnclosure::GetLevelColumnRect() const {
+  const wxRect &b = m_BoundingRect;
+  const int colW = std::max(8, b.GetWidth() / 3);
+  const int colTop = b.GetY() + 2 * GetLevelLineHeight() + 2;
+  const int colH = std::max(b.GetBottom() - 2 - colTop, 3);
+
+  return wxRect(b.GetX() + (b.GetWidth() - colW) / 2, colTop, colW, colH);
+}
+
 void GOGUIEnclosure::DrawLevelColumn(GODC &dc) {
   const wxRect &b = m_BoundingRect;
   const unsigned value = m_enclosure->GetEnclosureValue();
-  const int lineH = std::max(9, b.GetHeight() / 5);
+  const int lineH = GetLevelLineHeight();
 
   dc.FillRect(b, wxColour(0x18, 0x18, 0x18));
   if (m_TextWidth)
@@ -342,21 +355,16 @@ void GOGUIEnclosure::DrawLevelColumn(GODC &dc) {
     b.GetWidth(),
     true);
 
-  const int colW = std::max(8, b.GetWidth() / 3);
-  const int colTop = b.GetY() + 2 * lineH + 2;
-  const int colH = b.GetBottom() - 2 - colTop;
+  const wxRect col = GetLevelColumnRect();
+  const int fillH = (col.GetHeight() - 2) * value / GOEnclosure::MAX_MIDI_VALUE;
 
-  if (colH > 2) {
-    const wxRect col(b.GetX() + (b.GetWidth() - colW) / 2, colTop, colW, colH);
-    const int fillH = (colH - 2) * value / GOEnclosure::MAX_MIDI_VALUE;
-
-    dc.FillRect(col, wxColour(0x40, 0x40, 0x40));
-    if (fillH > 0)
-      dc.FillRect(
-        wxRect(col.GetX() + 1, col.GetBottom() - fillH, colW - 2, fillH),
-        wxColour(0xE0, 0xA0, 0x30));
-    dc.DrawFrame(col, wxColour(0x90, 0x90, 0x90), 1);
-  }
+  dc.FillRect(col, wxColour(0x40, 0x40, 0x40));
+  if (fillH > 0)
+    dc.FillRect(
+      wxRect(
+        col.GetX() + 1, col.GetBottom() - fillH, col.GetWidth() - 2, fillH),
+      wxColour(0xE0, 0xA0, 0x30));
+  dc.DrawFrame(col, wxColour(0x90, 0x90, 0x90), 1);
 }
 
 void GOGUIEnclosure::Draw(GODC &dc) {
@@ -392,17 +400,15 @@ bool GOGUIEnclosure::HandleMousePress(
     return true;
   else {
     unsigned value;
-    if (!m_MouseRect.Contains(x, y))
+    // the whole level column control reacts; the column itself is the scale
+    if (!(m_IsLevelColumn ? m_BoundingRect : m_MouseRect).Contains(x, y))
       return false;
-    // linear: the top of the control is fully open, the bottom is closed.
+    // linear: the top of the scale is fully open, the bottom is closed.
     // A few pixels at both ends snap to the end values.
-    const int margin = 3;
-    const int top = (m_IsLevelColumn ? m_BoundingRect.GetY() + 15
-                                     : m_MouseRect.GetY())
-      + margin;
-    const int bottom = (m_IsLevelColumn ? m_BoundingRect.GetBottom() - 2
-                                        : m_MouseRect.GetBottom())
-      - margin;
+    const int margin = m_IsLevelColumn ? 1 : 3;
+    const wxRect scale = m_IsLevelColumn ? GetLevelColumnRect() : m_MouseRect;
+    const int top = scale.GetY() + margin;
+    const int bottom = scale.GetBottom() - margin;
     const int h = std::max(bottom - top, 1);
 
     y = std::clamp(y - top, 0, h);

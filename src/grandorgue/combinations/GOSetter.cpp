@@ -839,6 +839,9 @@ void GOSetter::ClearLoaded() {
 void GOSetter::Load(GOConfigReader &cfg) {
   wxString buffer;
 
+  m_IsCrescendoReady = false;
+  m_crescendopos = 0;
+
   m_framegeneral.resize(0);
   for (unsigned i = 0; i < FRAME_GENERALS; i++) {
     m_framegeneral.push_back(
@@ -1516,6 +1519,10 @@ void GOSetter::ButtonStateChanged(int id, bool newState) {
 }
 
 void GOSetter::PreparePlayback() {
+  // apply the crescendo position restored from the settings. The stops it
+  // engages are kept in the crescendo state, separate from the manual state
+  m_IsCrescendoReady = true;
+  Crescendo(m_CrescendoCtrl.GetEnclosureValue() * CRESCENDO_STEPS / 128, true);
   DisplayPos();
   m_NameDisplay.SetContent(m_OrganController->GetOrganName());
 
@@ -1750,7 +1757,7 @@ void GOSetter::Crescendo(int newpos, bool force) {
 }
 
 void GOSetter::ControlChanged(GOControl *control) {
-  if (control == &m_CrescendoCtrl)
+  if (control == &m_CrescendoCtrl && m_IsCrescendoReady)
     Crescendo(m_CrescendoCtrl.GetEnclosureValue() * CRESCENDO_STEPS / 128);
 }
 

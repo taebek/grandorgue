@@ -39,6 +39,8 @@ private:
   // drawn as a flat level column with a percent display above it
   bool m_IsLevelColumn;
 
+  int GetLevelLineHeight() const;
+  wxRect GetLevelColumnRect() const;
   void DrawLevelColumn(GODC &dc);
 
 public:

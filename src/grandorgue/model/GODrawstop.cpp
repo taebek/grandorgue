@@ -154,7 +154,7 @@ void GODrawstop::Load(GOConfigReader &cfg, const wxString &group) {
 
 void GODrawstop::Save(GOConfigWriter &cfg) {
   if (!IsReadOnly())
-    cfg.WriteBoolean(m_group, wxT("DefaultToEngaged"), IsEngaged());
+    cfg.WriteBoolean(m_group, wxT("DefaultToEngaged"), GetStateToSave());
   GOButtonControl::Save(cfg);
 }
 
@@ -181,6 +181,20 @@ void GODrawstop::Reset() {
     } else
       SetButtonState(true);
   }
+}
+
+bool GODrawstop::GetStateToSave() const {
+  // Don't save the stops engaged by a crescendo as manually engaged: the
+  // crescendo position is saved separately and is applied again on loading
+  bool hasManualState = false;
+  bool state = false;
+
+  for (const auto &intState : m_InternalStates)
+    if (!intState.first.StartsWith(wxT("crescendo-"))) {
+      hasManualState = true;
+      state = state || intState.second;
+    }
+  return hasManualState ? state : IsEngaged();
 }
 
 bool GODrawstop::CalculateResultState(bool includeDefault) const {

@@ -42,6 +42,7 @@ private:
   void SetResultState(bool on);
   // set one entry of the internal OR switch
   bool CalculateResultState(bool includeDefault) const;
+  bool GetStateToSave() const;
   void SetInternalState(bool on, const wxString &stateName);
   // set the default entry of the internal OR switch
   void SetDrawStopState(bool on) { SetInternalState(on, wxEmptyString); }

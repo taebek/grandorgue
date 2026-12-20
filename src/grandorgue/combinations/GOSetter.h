@@ -186,6 +186,9 @@ private:
   unsigned m_NumericModeAccomulated{};
   unsigned m_bank{};
   unsigned m_crescendopos{};
+  // the crescendo pedal is applied to the stops only after the organ is
+  // loaded, so that its saved position is not mixed into the saved stop states
+  bool m_IsCrescendoReady{false};
   unsigned m_crescendobank{};
   ptr_vector<GOGeneralCombination> m_framegeneral;
   ptr_vector<GOGeneralCombination> m_general;
