@@ -130,6 +130,7 @@ void GOSoundProviderWave::AddAttackSection(
     compress,
     loop_crossfade_length,
     0);
+  section->SetFileFormat(wave.GetOwnFormat());
 }
 
 void GOSoundProviderWave::AddReleaseSection(
@@ -179,6 +180,7 @@ void GOSoundProviderWave::AddReleaseSection(
     compress,
     0,
     releaseCrossfadeLength);
+  section->SetFileFormat(wave.GetOwnFormat());
 }
 
 void GOSoundProviderWave::LoadPitch(GOOpenedFile *file) {

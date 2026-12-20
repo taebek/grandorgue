@@ -80,6 +80,15 @@ public:
   const GOSoundAudioSection *GetRelease(
     GOBool3 waveTremulantStateFor, unsigned playbackDurationMs) const;
   float GetGain() const;
+
+  unsigned GetAttackCount() const { return m_Attack.size(); }
+  const GOSoundAudioSection *GetAttackSection(unsigned index) const {
+    return m_Attack[index];
+  }
+  unsigned GetReleaseCount() const { return m_Release.size(); }
+  const GOSoundAudioSection *GetReleaseSection(unsigned index) const {
+    return m_Release[index];
+  }
   int IsOneshot() const;
 
   float GetTuning() const;

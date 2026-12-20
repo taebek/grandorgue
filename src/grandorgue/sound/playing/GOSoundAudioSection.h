@@ -66,8 +66,9 @@ public:
    * 1: the 8-bit samples are decoded as offset binary
    * 2: the sections of 32-bit float wave files are stored as floats and the
    *    m_IsFloat flag is serialized
+   * 3: the sample format of the wave file (m_FileFormat) is serialized
    */
-  static constexpr unsigned CACHE_VERSION = 2;
+  static constexpr unsigned CACHE_VERSION = 3;
 
   struct StartSegment {
     /* Sample offset into entire audio section where data begins. */
@@ -150,6 +151,9 @@ private:
    * stored bytes of a compressed float section are int32 raw units, so use
    * IsFloatData() to decide how to interpret them. */
   bool m_IsFloat;
+  /* The sample format of the wave file before any bit depth reduction
+   * (a GOWave::SAMPLE_FORMAT value), 0 if unknown */
+  uint8_t m_FileFormat;
 
   /* Size of the section in BYTES */
   GOMemoryPool &m_Pool;
@@ -209,6 +213,25 @@ public:
   uint8_t GetBytesPerSample() const { return m_BytesPerSample; }
   inline uint8_t GetChannels() const { return m_channels; }
   bool IsCompressed() const { return m_IsCompressed; }
+
+  /**
+   * Remembers the sample format of the wave file the section was loaded from.
+   * It may differ from the stored format when the bit depth was reduced.
+   * @param format the own format of the wave file
+   */
+  void SetFileFormat(GOWave::SAMPLE_FORMAT format) {
+    m_FileFormat = (uint8_t)format;
+  }
+  /** @return the bit depth of the wave file, 0 if unknown */
+  unsigned GetFileBitsPerSample() const;
+  /** @return whether the wave file contained IEEE float samples */
+  bool IsFileFloat() const { return m_FileFormat == GOWave::SF_IEEE_FLOAT; }
+
+  /**
+   * @return the absolute value of the loudest sample item of the section as a
+   *   fraction of the full scale (1.0 = 0 dBFS)
+   */
+  float GetPeakLevel() const;
 
   /**
    * Whether the stored sample items are IEEE floats rather than integers. A

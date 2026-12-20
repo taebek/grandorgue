@@ -130,6 +130,11 @@ public:
   void Load(GOConfigReader &cfg, const wxString &group, const wxString &prefix)
     override;
 
+  /** @return the sound provider with the loaded samples of the pipe */
+  const GOSoundProviderWave &GetSoundProvider() const {
+    return m_SoundProvider;
+  }
+
   /** @return the 1-based windchest index this pipe belongs to */
   unsigned GetWindchestN() const { return m_WindchestN; }
 

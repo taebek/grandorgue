@@ -51,6 +51,7 @@ void GOSoundAudioSection::ClearData() {
   m_WaveTremulantStateFor = BOOL3_DEFAULT;
   m_IsCompressed = false;
   m_IsFloat = false;
+  m_FileFormat = 0;
   m_channels = 0;
   if (m_data) {
     m_Pool.Free(m_data);
@@ -86,6 +87,8 @@ bool GOSoundAudioSection::LoadCache(GOCache &cache) {
   if (!cache.Read(&m_IsCompressed, sizeof(m_IsCompressed)))
     return false;
   if (!cache.Read(&m_IsFloat, sizeof(m_IsFloat)))
+    return false;
+  if (!cache.Read(&m_FileFormat, sizeof(m_FileFormat)))
     return false;
   if (!cache.Read(&m_channels, sizeof(m_channels)))
     return false;
@@ -157,6 +160,8 @@ bool GOSoundAudioSection::SaveCache(GOCacheWriter &cache) const {
   if (!cache.Write(&m_IsCompressed, sizeof(m_IsCompressed)))
     return false;
   if (!cache.Write(&m_IsFloat, sizeof(m_IsFloat)))
+    return false;
+  if (!cache.Write(&m_FileFormat, sizeof(m_FileFormat)))
     return false;
   if (!cache.Write(&m_channels, sizeof(m_channels)))
     return false;
@@ -245,6 +250,20 @@ static inline unsigned wave_bits_per_sample(GOWave::SAMPLE_FORMAT format) {
     assert(0 && "bad sample format enumeration");
     return 0;
   }
+}
+
+unsigned GOSoundAudioSection::GetFileBitsPerSample() const {
+  return m_FileFormat
+    ? wave_bits_per_sample((GOWave::SAMPLE_FORMAT)m_FileFormat)
+    : 0;
+}
+
+float GOSoundAudioSection::GetPeakLevel() const {
+  // m_MaxAmplitude is in raw units: 2^-(bits - 1) FS for the integer items
+  // and 2^-23 FS for the float ones, see GetSample()
+  const int fracBits = m_IsFloat ? 23 : (int)m_BitsPerSample - 1;
+
+  return fracBits > 0 ? scalbnf((float)m_MaxAmplitude, -fracBits) : 0.0f;
 }
 
 static inline unsigned wave_bytes_per_sample(GOWave::SAMPLE_FORMAT format) {
