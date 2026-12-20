@@ -13,10 +13,17 @@
 #include <wx/string.h>
 
 class GOOrganController;
+class wxSizer;
 
 class GOPropertiesDialog : public wxDialog {
 private:
   GOOrganController *m_OrganController;
+
+  /**
+   * Adds the properties of the loaded samples: their count, sample rate, bit
+   * depth, channels, recording level and the volume settings of the organ
+   */
+  void AddSampleSetInfo(wxSizer *sizer);
 
 public:
   GOPropertiesDialog(GOOrganController *organController, wxWindow *parent);

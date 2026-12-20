@@ -5346,3 +5346,128 @@ msgid ""
 msgstr ""
 "A GrandOrgue egy virtuális sípos orgona lejátszó, amely a HW1-gyel "
 "kompatibilis fájlformátumot támogat."
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Sample Set"
+msgstr "Mintakészlet"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Ranks and pipes:"
+msgstr "Sípsorok és sípok:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u ranks, %u sounding pipes"
+msgstr "%u sípsor, %u szóló síp"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Loaded samples:"
+msgstr "Betöltött minták:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u attacks, %u releases"
+msgstr "%u indítás, %u lecsengés"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Sample rate:"
+msgstr "Mintavételi frekvencia:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u Hz"
+msgstr "%u Hz"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Bit depth of the files:"
+msgstr "A fájlok bitmélysége:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%d bit float"
+msgstr "%d bites lebegőpontos"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%d bit"
+msgstr "%d bit"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Bit depth in memory:"
+msgstr "Bitmélység a memóriában:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u bit"
+msgstr "%u bit"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u-%u bit"
+msgstr "%u–%u bit"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid ", compressed"
+msgstr ", tömörítve"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid ", %u samples compressed"
+msgstr ", ebből %u minta tömörítve"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Channels:"
+msgstr "Csatornák:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "mono"
+msgstr "mono"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "stereo"
+msgstr "sztereó"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%u stereo, %u mono"
+msgstr "%u sztereó, %u mono"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Total length of the samples:"
+msgstr "A minták teljes hossza:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Recording level (attack peaks):"
+msgstr "Felvételi szint (indítási csúcsok):"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "loudest %s, median %s"
+msgstr "leghangosabb %s, medián %s"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%.1f dBFS"
+msgstr "%.1f dBFS"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "silent"
+msgstr "néma"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Organ amplitude:"
+msgstr "Orgona amplitúdó:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%.0f%% (ODF: %.0f%%)"
+msgstr "%.0f%% (ODF: %.0f%%)"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+msgid "Organ gain:"
+msgstr "Orgona erősítés:"
+
+#: src/grandorgue/gui/dialogs/GOPropertiesDialog.cpp
+#, c-format
+msgid "%+.1f dB (ODF: %+.1f dB)"
+msgstr "%+.1f dB (ODF: %+.1f dB)"
