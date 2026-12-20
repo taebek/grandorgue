@@ -47,6 +47,12 @@ void GOCombination::Clear() {
   m_HasScope = false;
 }
 
+void GOCombination::SetElementState(unsigned no, GOBool3 state) {
+  EnsureElementStatesAllocated();
+  if (no < m_ElementStates.size())
+    m_ElementStates[no] = state;
+}
+
 void GOCombination::Copy(const GOCombination *combination) {
   assert(&m_Template == &combination->m_Template);
   m_ElementStates = combination->m_ElementStates;

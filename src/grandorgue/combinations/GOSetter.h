@@ -312,6 +312,28 @@ public:
   virtual ~GOSetter();
 
   const GOSetterState &GetState() const { return m_state; }
+
+  /** The number of steps of each crescendo program */
+  static unsigned GetCrescendoStepCount();
+  /** The number of crescendo programs (A, B, C, D) */
+  static unsigned GetCrescendoCount() { return N_CRESCENDOS; }
+  /** The crescendo program used by the crescendo pedal (0 = A) */
+  unsigned GetSelectedCrescendo() const { return m_crescendobank; }
+  /** Select the crescendo program used by the crescendo pedal (0 = A) */
+  void SelectCrescendo(unsigned bank);
+  /**
+   * Whether the crescendo program replaces the registration (true) or adds to
+   * it (false)
+   */
+  bool IsCrescendoOverrideMode(unsigned bank) const;
+  void SetCrescendoOverrideMode(unsigned bank, bool isOverride);
+  /** A step of a crescendo program or nullptr if out of range */
+  GOGeneralCombination *GetCrescendoStep(unsigned bank, unsigned step);
+  /**
+   * Push the current crescendo step again, so the changed crescendo program
+   * becomes audible at once
+   */
+  void ReapplyCrescendo();
   bool IsCmbModified() const { return m_state.m_IsModified; }
 
   /**

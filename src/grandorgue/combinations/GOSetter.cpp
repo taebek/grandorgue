@@ -1627,6 +1627,45 @@ void GOSetter::SetSetterType(GOSetterState::SetterType type) {
   m_buttons[ID_SETTER_SCOPED]->Display(type == GOSetterState::SETTER_SCOPED);
 }
 
+unsigned GOSetter::GetCrescendoStepCount() { return CRESCENDO_STEPS; }
+
+void GOSetter::SelectCrescendo(unsigned bank) {
+  if (bank < N_CRESCENDOS)
+    SetCrescendoType(bank);
+}
+
+bool GOSetter::IsCrescendoOverrideMode(unsigned bank) const {
+  return bank < N_CRESCENDOS && m_CrescendoOverrideMode[bank];
+}
+
+void GOSetter::SetCrescendoOverrideMode(unsigned bank, bool isOverride) {
+  if (bank >= N_CRESCENDOS || m_CrescendoOverrideMode[bank] == isOverride)
+    return;
+
+  m_CrescendoOverrideMode[bank] = isOverride;
+
+  const wxString cmbStateName = GetCrescendoCmbStateName(bank);
+
+  for (unsigned i = 0; i < CRESCENDO_STEPS; i++)
+    m_crescendo[CRESCENDO_STEPS * bank + i]->SetCombinationStateName(
+      cmbStateName);
+  if (bank == m_crescendobank)
+    m_buttons[ID_SETTER_CRESCENDO_OVERRIDE]->Display(isOverride);
+}
+
+GOGeneralCombination *GOSetter::GetCrescendoStep(unsigned bank, unsigned step) {
+  return bank < N_CRESCENDOS && step < CRESCENDO_STEPS
+    ? m_crescendo[CRESCENDO_STEPS * bank + step]
+    : nullptr;
+}
+
+void GOSetter::ReapplyCrescendo() {
+  if (!m_state.isSetActive && m_crescendopos < CRESCENDO_STEPS)
+    NotifyCmbPushed(
+      m_crescendo[CRESCENDO_STEPS * m_crescendobank + m_crescendopos]->Push(
+        m_state));
+}
+
 void GOSetter::SetCrescendoType(unsigned no) {
   m_crescendobank = no;
   m_buttons[ID_SETTER_CRESCENDO_A]->Display(no == 0);

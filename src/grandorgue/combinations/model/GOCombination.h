@@ -142,6 +142,12 @@ public:
 
   bool IsEmpty() const;
   GOBool3 GetElementState(unsigned no) const { return m_ElementStates[no]; }
+  /** Set the state of the element with the index of GetElementDefinitions() */
+  void SetElementState(unsigned no, GOBool3 state);
+  const std::vector<GOCombinationDefinition::Element> &GetElementDefinitions()
+    const {
+    return r_ElementDefinitions;
+  }
 
   void Copy(const GOCombination *combination);
   void Clear();
