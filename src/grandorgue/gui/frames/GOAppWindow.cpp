@@ -317,8 +317,6 @@ GOAppWindow::GOAppWindow(
   m_audio_menu->AppendSeparator();
   m_audio_menu->Append(
     ID_MIDI_LOAD, _("Load &MIDI\tCtrl+P"), wxEmptyString, wxITEM_NORMAL);
-  m_audio_menu->AppendCheckItem(
-    ID_VIEW_MIDI_PLAYLIST, _("MIDI p&laylist\tCtrl+Shift+P"));
   m_audio_menu->Append(
     ID_MIDI_MONITOR, _("&Log MIDI events"), wxEmptyString, wxITEM_CHECK);
 
@@ -331,6 +329,7 @@ GOAppWindow::GOAppWindow(
     wxEmptyString,
     wxITEM_NORMAL);
   m_panel_menu = new wxMenu();
+  UpdatePanelMenu();
 
   p_ViewMenu = new wxMenu();
   p_ViewMenu->AppendCheckItem(
@@ -360,7 +359,6 @@ GOAppWindow::GOAppWindow(
   p_ViewMenu->AppendSeparator();
   p_ViewMenu->AppendCheckItem(
     ID_VIEW_STATUSBAR, _("&Status bar (MIDI player progress)"));
-  p_ViewMenu->AppendCheckItem(ID_VIEW_MIDI_PLAYLIST, _("MIDI p&laylist"));
 
   wxMenuBar *menu_bar = new wxMenuBar;
   menu_bar->Append(m_file_menu, _("&File"));
@@ -1512,7 +1510,11 @@ void GOAppWindow::UpdatePanelMenu() {
       ->Append(
         ID_PANEL_TAB_DETACH, _("Open the current &tab in its own window"))
       ->Enable(FindEmbeddedView());
+    m_panel_menu->AppendSeparator();
   }
+  // the playlist plays with the loaded organ, so it is here among the panels
+  m_panel_menu->AppendCheckItem(
+    ID_VIEW_MIDI_PLAYLIST, _("MIDI p&laylist\tCtrl+Shift+P"));
 }
 
 void GOAppWindow::UpdateFavoritesMenu() {
