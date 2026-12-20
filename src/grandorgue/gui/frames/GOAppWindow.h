@@ -99,6 +99,8 @@ private:
   GOLogicalRect m_EmbeddedNormalRect;
   // refreshes the MIDI player state in the status bar
   wxTimer m_StatusTimer;
+  // activates the main window after an organ has been loaded
+  wxTimer m_RaiseTimer;
   // the texts shown in the status bar fields
   wxString m_StatusTexts[N_STATUS_FIELDS];
   GOAudioGauge *m_SamplerUsage;
