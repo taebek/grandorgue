@@ -1,0 +1,18 @@
+{"banks": [{"bank": "A", "override": false, "stages": [
+  {"switches": [14, 1]},
+  {"switches": [18]},
+  {"switches": [11, 22]},
+  {"switches": [15, 2]},
+  {"switches": [12]},
+  {"switches": [7, 4, 23]},
+  {"switches": [24]},
+  {"switches": [8, 6]},
+  {"switches": [19]},
+  {"switches": [10, 3]},
+  {"switches": [16]},
+  {"switches": [9]},
+  {"switches": [13]},
+  {"switches": [20]},
+  {"switches": [17]},
+  {"switches": [5]}
+]}]}
