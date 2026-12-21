@@ -27,6 +27,11 @@ bool GOMidiObjectWithShortcut::IsKeyboardInputUsed() const {
   return m_ShortcutReceiver.GetShortcut() || m_ShortcutReceiver.GetMinusKey();
 }
 
+bool GOMidiObjectWithShortcut::IsKeyUsed(int key) const {
+  return key && !IsReadOnly()
+    && m_ShortcutReceiver.Match(key) != GOMidiShortcutReceiver::KEY_MATCH_NONE;
+}
+
 void GOMidiObjectWithShortcut::HandleKey(int key) {
   if (!IsReadOnly()) {
     auto matchType = m_ShortcutReceiver.Match(key);

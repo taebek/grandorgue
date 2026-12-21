@@ -295,6 +295,9 @@ private:
   void OnSettingsReleaseLength(wxCommandEvent &event);
 
   void OnKeyCommand(wxKeyEvent &event);
+  // Pass the key to the organ if it is a shortcut of an organ control and the
+  // focused window does not need it. Returns whether the key has been passed
+  bool HandleOrganKey(int key);
   void OnChangeTranspose(wxCommandEvent &event);
   void OnChangeSetter(wxCommandEvent &event);
   void OnChangeVolume(wxCommandEvent &event);

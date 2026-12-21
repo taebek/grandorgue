@@ -18,6 +18,7 @@
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/image.h>
+#include <wx/listctrl.h>
 #include <wx/menu.h>
 #include <wx/msgdlg.h>
 #include <wx/platinfo.h>
@@ -49,6 +50,7 @@
 #include "gui/panels/GOGUIPanel.h"
 #include "gui/panels/GOGUIPanelNotebook.h"
 #include "gui/panels/GOGUIPanelView.h"
+#include "gui/panels/GOGUIPanelWidget.h"
 #include "gui/wxcontrols/GOAudioGauge.h"
 #include "gui/wxcontrols/go_gui_utils.h"
 #include "loader/cache/GOCacheCleaner.h"
@@ -60,6 +62,7 @@
 #include "threading/GOMutexLocker.h"
 
 #include "GOEvent.h"
+#include "GOKeyConvert.h"
 #include "GOOrganController.h"
 #include "Images.h"
 #include "go_defs.h"
@@ -2298,8 +2301,46 @@ void GOAppWindow::OnKeyCommand(wxKeyEvent &event) {
       break;
     }
   }
+  if (!isProcessed && flags == wxACCEL_NORMAL)
+    isProcessed = HandleOrganKey(k);
   if (!isProcessed)
     event.Skip();
+}
+
+bool GOAppWindow::HandleOrganKey(int key) {
+  const int vk = GOKeyConvert::wXKtoVK(key);
+
+  if (!p_OrganController || !vk || !p_OrganController->IsKeyUsed(vk))
+    return false;
+
+  wxWindow *const pFocus = wxWindow::FindFocus();
+
+  // A hidden window (ex. on a background tab) may still have the focus
+  if (pFocus && pFocus->IsShownOnScreen()) {
+    const bool isLeftRight = key == WXK_LEFT || key == WXK_NUMPAD_LEFT
+      || key == WXK_RIGHT || key == WXK_NUMPAD_RIGHT;
+
+    // The organ panels process the keys themselves
+    if (
+      wxGetTopLevelParent(pFocus) != this
+      || dynamic_cast<GOGUIPanelWidget *>(pFocus))
+      return false;
+    // Up and down belong to the list and to the sequencer position control,
+    // but left and right may step the sequencer
+    if (pFocus == m_SetterPosition || dynamic_cast<wxListCtrl *>(pFocus)) {
+      if (!isLeftRight)
+        return false;
+    } else if (
+      dynamic_cast<wxSpinCtrl *>(pFocus) || dynamic_cast<wxTextEntry *>(pFocus)
+      || dynamic_cast<wxChoice *>(pFocus))
+      return false;
+    else if (
+      dynamic_cast<wxAnyButton *>(pFocus)
+      && (key == WXK_SPACE || key == WXK_RETURN || key == WXK_NUMPAD_ENTER))
+      return false;
+  }
+  p_OrganController->HandleKey(vk);
+  return true;
 }
 
 void GOAppWindow::OnMidiEvent(const GOMidiEvent &event) {

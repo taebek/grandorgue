@@ -98,7 +98,8 @@ void GOMidiShortcutReceiver::FromYaml(
   }
 }
 
-GOMidiShortcutReceiver::MatchType GOMidiShortcutReceiver::Match(unsigned key) {
+GOMidiShortcutReceiver::MatchType GOMidiShortcutReceiver::Match(
+  unsigned key) const {
   if (m_ShortcutKey == key)
     return KEY_MATCH;
   if (m_MinusKey == key)

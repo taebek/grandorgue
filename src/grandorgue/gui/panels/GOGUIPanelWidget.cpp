@@ -42,7 +42,14 @@ const wxPoint default_point(wxDefaultCoord, wxDefaultCoord);
 
 GOGUIPanelWidget::GOGUIPanelWidget(
   GOGUIPanel *panel, wxWindow *parent, wxWindowID id)
-  : wxPanel(parent, id),
+  // wxWANTS_CHARS: otherwise Windows uses the arrow keys for moving the focus
+  // between the tabs and the controls and they never reach OnKeyCommand()
+  : wxPanel(
+    parent,
+    id,
+    wxDefaultPosition,
+    wxDefaultSize,
+    wxTAB_TRAVERSAL | wxNO_BORDER | wxWANTS_CHARS),
     m_panel(panel),
     m_BGInit(false),
     m_ResizeInProgress(false),

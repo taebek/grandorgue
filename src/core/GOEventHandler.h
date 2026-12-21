@@ -16,6 +16,9 @@ public:
 
   virtual void ProcessMidi(const GOMidiEvent &event) = 0;
   virtual void HandleKey(int key) = 0;
+
+  // whether HandleKey(key) would do anything
+  virtual bool IsKeyUsed(int key) const { return false; }
 };
 
 #endif

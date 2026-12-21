@@ -17,6 +17,7 @@ private:
   GOMidiShortcutReceiver m_ShortcutReceiver;
 
   void HandleKey(int key) override;
+  bool IsKeyUsed(int key) const override;
 
 protected:
   GOMidiObjectWithShortcut(

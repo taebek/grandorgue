@@ -36,7 +36,7 @@ public:
     GOMidiMap &map,
     GOStringSet &usedPaths) override;
 
-  MatchType Match(unsigned key);
+  MatchType Match(unsigned key) const;
 
   bool RenewFrom(const GOMidiShortcutPattern &newPattern);
 };

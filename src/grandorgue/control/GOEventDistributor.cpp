@@ -25,6 +25,13 @@ void GOEventDistributor::HandleKey(int key) {
     handler->HandleKey(key);
 }
 
+bool GOEventDistributor::IsKeyUsed(int key) const {
+  for (const auto handler : p_model->GetMidiEventHandlers())
+    if (handler->IsKeyUsed(key))
+      return true;
+  return false;
+}
+
 void GOEventDistributor::ReadCombinations(GOConfigReader &cfg) {
   for (auto obj : p_model->GetSaveableObjects())
     obj->LoadCombination(cfg);

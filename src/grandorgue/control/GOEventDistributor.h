@@ -39,6 +39,8 @@ public:
   ~GOEventDistributor() { p_model = nullptr; }
 
   void HandleKey(int key);
+  // whether any object has the key as its keyboard shortcut
+  bool IsKeyUsed(int key) const;
 };
 
 #endif
