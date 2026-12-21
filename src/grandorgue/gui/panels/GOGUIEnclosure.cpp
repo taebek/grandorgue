@@ -34,7 +34,10 @@ GOGUIEnclosure::GOGUIEnclosure(GOGUIPanel *panel, GOEnclosure *control)
     m_TileOffsetX(0),
     m_TileOffsetY(0),
     m_Bitmaps(0),
-    m_IsLevelColumn(false) {
+    m_IsLevelColumn(false),
+    m_LabelHeight(0),
+    m_PercentHeight(0),
+    m_ShownLabelHeight(0) {
   p_layout->RegisterEnclosure(this);
 }
 
@@ -62,8 +65,13 @@ void GOGUIEnclosure::Init(GOConfigReader &cfg, wxString group) {
 
   x = -1;
   y = -1;
-  w = m_Bitmaps[0].GetSourceWidth();
-  h = m_Bitmaps[0].GetSourceHeight();
+  // fill the cell of the enclosure grid except the gaps between the cells
+  w = std::max(
+    (int)m_Bitmaps[0].GetSourceWidth(),
+    (int)p_metrics->GetEnclosureWidth() - 6);
+  h = std::max(
+    (int)m_Bitmaps[0].GetSourceHeight(),
+    (int)p_metrics->GetEnclosureHeight() - 2);
   m_BoundingRect = wxRect(x, y, w, h);
 
   m_TileOffsetX = 0;
@@ -93,6 +101,10 @@ void GOGUIEnclosure::Init(GOConfigReader &cfg, wxString group) {
   m_Font.SetName(m_FontName);
   m_Font.SetPoints(m_FontSize);
   m_IsLevelColumn = true;
+  m_PercentHeight = 12;
+  // Up to three lines, so the columns of a row are aligned with each other
+  m_LabelHeight = std::clamp(m_BoundingRect.GetHeight() - 49, 12, 38);
+  m_ShownLabelHeight = m_LabelHeight;
 }
 
 void GOGUIEnclosure::Load(GOConfigReader &cfg, wxString group) {
@@ -300,6 +312,9 @@ void GOGUIEnclosure::Load(GOConfigReader &cfg, wxString group) {
   m_Font.SetName(m_FontName);
   m_Font.SetPoints(m_FontSize);
   m_IsLevelColumn = !hasOwnBitmaps;
+  m_PercentHeight = std::max(9, m_BoundingRect.GetHeight() / 5);
+  m_LabelHeight = m_PercentHeight;
+  m_ShownLabelHeight = m_LabelHeight;
 }
 
 void GOGUIEnclosure::Layout() {
@@ -320,14 +335,10 @@ static unsigned value_to_percent(unsigned value) {
     / GOEnclosure::MAX_MIDI_VALUE;
 }
 
-int GOGUIEnclosure::GetLevelLineHeight() const {
-  return std::max(9, m_BoundingRect.GetHeight() / 5);
-}
-
 wxRect GOGUIEnclosure::GetLevelColumnRect() const {
   const wxRect &b = m_BoundingRect;
   const int colW = std::max(8, b.GetWidth() / 3);
-  const int colTop = b.GetY() + 2 * GetLevelLineHeight() + 2;
+  const int colTop = b.GetY() + m_ShownLabelHeight + m_PercentHeight + 2;
   const int colH = std::max(b.GetBottom() - 2 - colTop, 3);
 
   return wxRect(b.GetX() + (b.GetWidth() - colW) / 2, colTop, colW, colH);
@@ -336,20 +347,26 @@ wxRect GOGUIEnclosure::GetLevelColumnRect() const {
 void GOGUIEnclosure::DrawLevelColumn(GODC &dc) {
   const wxRect &b = m_BoundingRect;
   const unsigned value = m_enclosure->GetEnclosureValue();
-  const int lineH = GetLevelLineHeight();
+  // a long label may take the place of the column, except the last quarter
+  const int maxLabelHeight = std::max(
+    m_LabelHeight, b.GetHeight() - m_PercentHeight - b.GetHeight() / 4 - 5);
 
   dc.FillRect(b, wxColour(0x18, 0x18, 0x18));
-  if (m_TextWidth)
-    dc.DrawText(
+  m_ShownLabelHeight = m_LabelHeight;
+  if (m_TextWidth) {
+    const int labelHeight = dc.DrawFittedText(
       m_Text,
-      wxRect(b.GetX(), b.GetY() + 1, b.GetWidth(), lineH),
+      wxRect(b.GetX() + 1, b.GetY() + 1, b.GetWidth() - 2, maxLabelHeight),
       m_TextColor,
-      m_Font,
-      m_TextWidth,
-      true);
+      m_Font);
+
+    m_ShownLabelHeight
+      = std::clamp(labelHeight + 1, m_LabelHeight, maxLabelHeight + 1);
+  }
   dc.DrawText(
     wxString::Format(wxT("%u%%"), value_to_percent(value)),
-    wxRect(b.GetX(), b.GetY() + lineH, b.GetWidth(), lineH),
+    wxRect(
+      b.GetX(), b.GetY() + m_ShownLabelHeight, b.GetWidth(), m_PercentHeight),
     wxColour(0xFF, 0xD7, 0x70),
     m_Font,
     b.GetWidth(),

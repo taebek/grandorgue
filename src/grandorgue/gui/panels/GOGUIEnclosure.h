@@ -39,7 +39,13 @@ private:
   // drawn as a flat level column with a percent display above it
   bool m_IsLevelColumn;
 
-  int GetLevelLineHeight() const;
+  // the heights of the parts of the level column control (not scaled)
+  // the minimal height of the label
+  int m_LabelHeight;
+  int m_PercentHeight;
+  // the label height at the last drawing: it is larger for a long label
+  int m_ShownLabelHeight;
+
   wxRect GetLevelColumnRect() const;
   void DrawLevelColumn(GODC &dc);
 

@@ -51,6 +51,23 @@ public:
     unsigned text_width,
     bool top = false);
 
+  /**
+   * Draws a top aligned and horizontally centred text that never leaves the
+   * rectangle. The text is wrapped at spaces. If it still does not fit, a
+   * smaller font is tried, and then the rest of the text is replaced with an
+   * ellipsis
+   * @param text the text to draw
+   * @param rect the bounds of the text (not scaled)
+   * @param color the color of the text
+   * @param font the preferred font
+   * @return the height occupied by the text (not scaled)
+   */
+  int DrawFittedText(
+    const wxString &text,
+    const wxRect &rect,
+    const wxColour &color,
+    const GOFont &font);
+
   wxRect ScaleRect(const wxRect &rect);
 };
 

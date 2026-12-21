@@ -8,8 +8,11 @@
 #include "GODC.h"
 
 #include <algorithm>
+#include <cmath>
 
+#include <wx/arrstr.h>
 #include <wx/brush.h>
+#include <wx/control.h>
 #include <wx/dc.h>
 #include <wx/pen.h>
 
@@ -118,4 +121,52 @@ void GODC::DrawText(
     WrapText(text, m_Scale * text_width),
     ScaleRect(rect),
     (align_top ? 0 : wxALIGN_CENTER_VERTICAL) | wxALIGN_CENTER_HORIZONTAL);
+}
+
+int GODC::DrawFittedText(
+  const wxString &text,
+  const wxRect &rect,
+  const wxColour &color,
+  const GOFont &font) {
+  static constexpr unsigned MIN_POINTS = 6;
+
+  const wxRect r = ScaleRect(rect);
+  GOFont fittedFont = font;
+  wxString wrapped;
+  wxSize size;
+  bool isFit = false;
+
+  for (unsigned points = font.GetPoints(); !isFit && points > 0;) {
+    fittedFont.SetPoints(points);
+    m_DC->SetFont(fittedFont.GetFont(m_Scale * m_FontScale));
+    wrapped = WrapText(text, r.GetWidth());
+    size = m_DC->GetMultiLineTextExtent(wrapped);
+    isFit
+      = size.GetWidth() <= r.GetWidth() && size.GetHeight() <= r.GetHeight();
+    points = points > MIN_POINTS ? points - 1 : 0;
+  }
+  if (!isFit) {
+    const wxArrayString lines = wxSplit(wrapped, wxT('\n'), wxT('\0'));
+    const unsigned nMaxLines
+      = std::max(1, r.GetHeight() / std::max(1, m_DC->GetCharHeight()));
+    const unsigned nLines = std::min(nMaxLines, (unsigned)lines.GetCount());
+
+    wrapped.Clear();
+    for (unsigned lineI = 0; lineI < nLines; lineI++) {
+      wxString line = lines[lineI];
+
+      if (lineI)
+        wrapped += wxT('\n');
+      // the last visible line takes the rest of the text
+      if (lineI + 1 == nLines)
+        for (unsigned n = lines.GetCount(), i = nLines; i < n; i++)
+          line += wxT(' ') + lines[i];
+      wrapped
+        += wxControl::Ellipsize(line, *m_DC, wxELLIPSIZE_END, r.GetWidth());
+    }
+    size = m_DC->GetMultiLineTextExtent(wrapped);
+  }
+  m_DC->SetTextForeground(color);
+  m_DC->DrawLabel(wrapped, r, wxALIGN_TOP | wxALIGN_CENTER_HORIZONTAL);
+  return (int)std::ceil(size.GetHeight() / m_Scale);
 }

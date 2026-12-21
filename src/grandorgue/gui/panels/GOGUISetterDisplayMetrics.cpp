@@ -58,26 +58,29 @@ GOGUISetterDisplayMetrics::GOGUISetterDisplayMetrics(
     button_rows = 0;
     break;
 
-  case GOGUI_COUPLER_MANUALS_AND_VOLUME:
-    x_size = std::max(
-      10
-          * organController->GetManual(organController->GetODFManualCount())
-              ->GetLogicalKeyCount()
-        + 40,
-      GetEnclosureWidth()
-          * (
-            // one enclosure per windchest + master volume
-            organController->GetWindchestCount() + 1)
-        + 6);
+  case GOGUI_COUPLER_MANUALS_AND_VOLUME: {
+    // one enclosure per windchest + master volume
+    const unsigned nEnclosures = organController->GetWindchestCount() + 1;
+    const unsigned manualsWidth = 10
+        * organController->GetManual(organController->GetODFManualCount())
+            ->GetLogicalKeyCount()
+      + 40;
+
+    // The windchest names are often long: use the available width for them and
+    // leave place for several lines
+    m_EnclosureWidth = std::clamp((manualsWidth - 6) / nEnclosures, 66u, 96u);
+    m_EnclosureHeight = 100;
+    x_size = std::max(manualsWidth, m_EnclosureWidth * nEnclosures + 6);
     y_size = (organController->GetManualAndPedalCount()
               - organController->GetODFManualCount() + 1)
         * 60
-      + 160;
+      + 97 + m_EnclosureHeight;
     drawstop_rows = 0;
     drawstop_cols = 0;
     button_cols = 10;
     button_rows = 0;
     break;
+  }
 
   case GOGUI_SETTER_MASTER:
     x_size = 550;

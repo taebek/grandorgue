@@ -1,3 +1,4 @@
+- Fixed the windchest names overlapping the percent display and the level columns on the Coupler manuals and volume panel
 - Fixed the arrow keys not working as keyboard shortcuts on organ panels on Windows, and keyboard shortcuts being ignored when a tab, the toolbar or the MIDI playlist has the focus
 - Added a MIDI playlist that can be docked as a tab of the main window or shown in its own window: MIDI files can be added (also by dropping), reordered, played one after the other, saved and opened as .m3u8 (Panel menu)
 - Added docking of any organ panels as tabs in the main window (Panel menu), and the ability to place the main panel into a submenu of the Panel menu with the ODF keys Name and Group of the Panel000 section
