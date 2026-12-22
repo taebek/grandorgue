@@ -38,6 +38,14 @@ private:
   unsigned m_PPQ;
 
   bool StartTrack();
+
+  /**
+   * Decodes a variable-length quantity of a standard MIDI file at m_Pos and
+   * advances m_Pos past it.
+   * @param outValue the decoded value, 0 if the quantity is incomplete
+   * @return false if the quantity runs past the end of the current track
+   */
+  bool DecodeVariableQuantity(unsigned &outValue);
   unsigned DecodeTime();
 
 public:
