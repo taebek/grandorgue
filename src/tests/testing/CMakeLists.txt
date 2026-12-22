@@ -6,6 +6,7 @@ set(go_tests
     gui/GOTestGUILayoutEngine.cpp
     loader/GOTestOrganReader.cpp
     midi/GOTestMidiEvent.cpp
+    midi/GOTestMidiFileReader.cpp
     midi/GOTestMidiPlayerContent.cpp
     midi/GOTestMidiSendProxy.cpp
     model/GOTestDrawStop.cpp

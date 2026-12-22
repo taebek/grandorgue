@@ -28,6 +28,7 @@
 #include "testing/gui/GOTestGUILayoutEngine.h"
 #include "testing/loader/GOTestOrganReader.h"
 #include "testing/midi/GOTestMidiEvent.h"
+#include "testing/midi/GOTestMidiFileReader.h"
 #include "testing/midi/GOTestMidiPlayerContent.h"
 #include "testing/midi/GOTestMidiSendProxy.h"
 #include "testing/model/GOTestDrawStop.h"
@@ -278,6 +279,7 @@ int main(int argc, char *argv[]) {
   GOTestNameMap goTestNameMap;
   GOTestMidiSendProxy testMidiSendProxy;
   GOTestMidiEvent testMidiEvent;
+  GOTestMidiFileReader testMidiFileReader;
   GOTestMidiPlayerContent testMidiPlayerContent;
   GOTestSoundBuffer goTestSoundBuffer;
   GOTestSoundBufferManaged testSoundBufferManaged;

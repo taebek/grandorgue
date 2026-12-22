@@ -150,22 +150,28 @@ bool GOMidiFileReader::StartTrack() {
   } while (true);
 }
 
+bool GOMidiFileReader::DecodeVariableQuantity(unsigned &outValue) {
+  bool isComplete = m_Pos < m_TrackEnd;
+  bool isLast = false;
+
+  outValue = 0;
+  while (isComplete && !isLast) {
+    const uint8_t c = m_Data[m_Pos++];
+
+    outValue = (outValue << 7) | (c & 0x7F);
+    isLast = !(c & 0x80);
+    isComplete = isLast || m_Pos < m_TrackEnd;
+  }
+  if (!isComplete)
+    outValue = 0;
+  return isComplete;
+}
+
 unsigned GOMidiFileReader::DecodeTime() {
-  unsigned time = 0;
-  if (m_Pos >= m_TrackEnd) {
+  unsigned time;
+
+  if (!DecodeVariableQuantity(time))
     wxLogError(_("Incomplete timestamp at offset %d"), m_Pos);
-    return 0;
-  }
-  uint8_t c = m_Data[m_Pos++];
-  while ((c & 0x80)) {
-    time = (time << 7) | (c & 0x7F);
-    if (m_Pos >= m_TrackEnd) {
-      wxLogError(_("Incomplete timestamp at offset %d"), m_Pos);
-      return 0;
-    }
-    c = m_Data[m_Pos++];
-  }
-  time = (time << 7) | (c & 0x7F);
   return time;
 }
 
@@ -235,23 +241,27 @@ bool GOMidiFileReader::ReadEvent(GOMidiEvent &e) {
 
       case 0xF0:
       case 0xF7:
-        if (m_Pos + 1 > m_TrackEnd) {
+        // the length is a variable-length quantity: SysEx messages may be
+        // longer than 127 bytes
+        if (!DecodeVariableQuantity(len)) {
           wxLogError(_("Incomplete MIDI message at %d"), m_Pos - 1);
           return false;
         }
-        len = m_Data[m_Pos];
-        m_Pos += 1;
         break;
 
       case 0xFF:
+        // the meta event type is followed by the length as a variable-length
+        // quantity: texts may be longer than 127 bytes. The length is not
+        // stored in msg
         if (m_Pos + 2 > m_TrackEnd) {
           wxLogError(_("Incomplete MIDI message at %d"), m_Pos - 1);
           return false;
         }
-        msg.push_back(m_Data[m_Pos]);
-        msg.push_back(m_Data[m_Pos + 1]);
-        len = m_Data[m_Pos + 1];
-        m_Pos += 2;
+        msg.push_back(m_Data[m_Pos++]);
+        if (!DecodeVariableQuantity(len)) {
+          wxLogError(_("Incomplete MIDI message at %d"), m_Pos - 1);
+          return false;
+        }
         break;
 
       default:
@@ -272,7 +282,7 @@ bool GOMidiFileReader::ReadEvent(GOMidiEvent &e) {
       msg.push_back(m_Data[m_Pos++]);
     m_LastTime += rel_time * m_CurrentSpeed;
 
-    if (msg[0] == 0xFF && msg[1] == 0x2F && msg[2] == 0x00) {
+    if (msg[0] == 0xFF && msg[1] == 0x2F && len == 0) {
       if (m_Pos != m_TrackEnd)
         wxLogError(_("Events after end of track marker at %d"), m_Pos);
 
@@ -301,8 +311,8 @@ bool GOMidiFileReader::ReadEvent(GOMidiEvent &e) {
     }
 
     // try to process tempo changes from the current track of the midi file
-    if (msg[0] == 0xFF && msg[1] == 0x51 && msg[2] == 0x03) {
-      unsigned tempo = (msg[3] << 16) | (msg[4] << 8) | (msg[5]);
+    if (msg[0] == 0xFF && msg[1] == 0x51 && len == 3) {
+      unsigned tempo = (msg[2] << 16) | (msg[3] << 8) | (msg[4]);
 
       m_CurrentSpeed = tempo / 1000.0 / (m_PPQ ? m_PPQ : 1);
 
